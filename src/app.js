@@ -95,7 +95,9 @@
     return { rows, by: new Map(rows.map((r) => [r.key, r])), n: rows.length };
   })() : null;
   const cidadeDe = (lat, lng) => { const b = bairroDe(lat, lng); return b && MUN ? MUN.by.get(norm(b.mun)) || null : null; };
-  const lojasNaCidade = (m) => (F ? F.lojas.filter((l) => norm(l.cidade) === m.key) : []);
+  // municípios de SC e MG levam o sufixo no nome (há nomes repetidos entre estados); a loja só traz a cidade
+  const cidKey = (l) => norm(l.cidade + (l.grupo === 'sc' ? ' (SC)' : l.grupo === 'mg' ? ' (MG)' : ''));
+  const lojasNaCidade = (m) => (F ? F.lojas.filter((l) => cidKey(l) === m.key) : []);
   // potencial de consumo = renda média do responsável x domicílios (Censo 2022), em R$ por mês: proxy de poder de compra, não gasto medido
   const reais = (n) => (n == null ? '—' : n >= 1e9 ? 'R$ ' + fmt(n / 1e9, 2) + ' bi' : n >= 1e7 ? 'R$ ' + fmt(n / 1e6, 0) + ' mi' : 'R$ ' + fmt(n / 1e6, 1) + ' mi');
   const mil = (n) => (n == null ? '—' : n >= 1e6 ? fmt(n / 1e6, 2) + ' mi' : n >= 1e4 ? fmt(n / 1e3, 0) + ' mil' : fmt(n));
@@ -503,9 +505,9 @@
     for (const l of F.lojas) { const d = G.haversineKm([lat, lng], [l.lat, l.lng]); if (!b || d < b.d) b = { l, d }; }
     return b;
   }
-  const textoPerto = (x, m) => { const b = x.lat != null ? lojaPerto(x.lat, x.lng) : null; if (!b) return '—'; if (b.d > 25) return '<span class="mut">nenhuma até 25 km</span>'; const nome = esc(b.l.nome) + (norm(b.l.cidade) !== m.key ? ' (' + esc(b.l.cidade) + ')' : ''); return b.d <= 5 ? `<b class="ok">${nome}</b> <span class="mut">${fmt(b.d, 1)} km · na região</span>` : `${nome} <span class="mut">${fmt(b.d, 1)} km</span>`; };
+  const textoPerto = (x, m) => { const b = x.lat != null ? lojaPerto(x.lat, x.lng) : null; if (!b) return '—'; if (b.d > 25) return '<span class="mut">nenhuma até 25 km</span>'; const nome = esc(b.l.nome) + (cidKey(b.l) !== m.key ? ' (' + esc(b.l.cidade) + ')' : ''); return b.d <= 5 ? `<b class="ok">${nome}</b> <span class="mut">${fmt(b.d, 1)} km · na região</span>` : `${nome} <span class="mut">${fmt(b.d, 1)} km</span>`; };
   // lojas de cidades vizinhas a até 5 km de um dos principais bairros (ex.: Alphaville fica entre Barueri e Santana de Parnaíba)
-  function lojasVizinhas(m) { const out = new Map(); for (const x of bairrosDaCidade(m)) { if (x.lat == null) continue; const b = lojaPerto(x.lat, x.lng); if (b && b.d <= 5 && norm(b.l.cidade) !== m.key) out.set(b.l.id, b.l); } return [...out.values()]; }
+  function lojasVizinhas(m) { const out = new Map(); for (const x of bairrosDaCidade(m)) { if (x.lat == null) continue; const b = lojaPerto(x.lat, x.lng); if (b && b.d <= 5 && cidKey(b.l) !== m.key) out.set(b.l.id, b.l); } return [...out.values()]; }
   function corpoCidade(m) {
     const tl = (v, rot) => `<div class="tile"><b>${v}</b><span>${rot}</span></div>`;
     const lj = lojasNaCidade(m);
