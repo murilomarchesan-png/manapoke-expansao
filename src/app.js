@@ -12,11 +12,11 @@
     osm_ponto_shopping: 'Ponto do shopping (OpenStreetMap)', google_maps: 'Ponto da ficha do Google Maps', manual: 'Ponto marcado por você', pendente: 'Sem ponto no mapa',
   };
   const ROT_P = { area_aproximada: 'ponto aproximado da área', trecho_aproximado: 'ponto aproximado do trecho da rua', bairro_aproximado: 'centro aproximado do bairro', pino_manual: 'pino posicionado por você', coordenada: 'coordenada informada' };
-  const COR_GRUPO = { rmsp: '#14724f', entorno: '#2a6fb0', outros: '#8a8f98', sc: '#d9822b' };
+  const COR_GRUPO = { rmsp: '#14724f', entorno: '#2a6fb0', outros: '#8a8f98', sc: '#d9822b', mg: '#7b4fb8' };
   const COR_R = { 3: '#14724f', 5: '#2a6fb0' };
 
   // ---------- estado e armazenamento ----------
-  const PADRAO = () => ({ raio: 'ambos', shopping: true, dup: true, grupos: { rmsp: true, entorno: true, outros: true, sc: true }, rotLoja: true, rotCand: true, conc: { poke: true, saudavel: false, acai: false, japones: false }, circulos: true, uniao: true, demanda: 'off', base: 'osm', pesos: Object.assign({}, DM.PESOS_PADRAO), ordem: 'nota' });
+  const PADRAO = () => ({ raio: 'ambos', shopping: true, dup: true, grupos: { rmsp: true, entorno: true, outros: true, sc: true, mg: true }, rotLoja: true, rotCand: true, conc: { poke: true, saudavel: false, acai: false, japones: false }, circulos: true, uniao: true, demanda: 'off', base: 'osm', pesos: Object.assign({}, DM.PESOS_PADRAO), ordem: 'nota' });
   const S = { cfg: PADRAO(), cand: [], ajLojas: {}, ignorar: [], cen: [], sel: null, detR: 3, aba: 'cand', nova: null, modo: null, compR: 3, compOrd: 'consumo', compDesc: true };
   let F = null; // lojas filtradas
   const cache = new Map();
@@ -315,7 +315,7 @@
   }
   function atualizarLegenda(msg) {
     const k = S.cfg.demanda;
-    let h = `<div><i style="background:${COR_GRUPO.rmsp}"></i>Grande SP <i style="background:${COR_GRUPO.entorno}"></i>Entorno <i style="background:${COR_GRUPO.outros}"></i>Só LinkedIn <i style="background:${COR_GRUPO.sc}"></i>Santa Catarina</div>
+    let h = `<div><i style="background:${COR_GRUPO.rmsp}"></i>Grande SP <i style="background:${COR_GRUPO.entorno}"></i>Entorno <i style="background:${COR_GRUPO.outros}"></i>Só LinkedIn <i style="background:${COR_GRUPO.sc}"></i>Santa Catarina <i style="background:${COR_GRUPO.mg}"></i>Minas Gerais</div>
       <div><i style="background:#fff;border:3px dashed #b83a2e;width:8px;height:8px"></i>Shopping · <i style="background:#7a3fb5"></i>Candidata</div>
       ${CONC.length && CONC_CATS.some(([c]) => S.cfg.conc[c]) ? '<div>Concorrentes: ' + CONC_CATS.filter(([c]) => S.cfg.conc[c]).map(([, r, c]) => `<i style="background:${c}"></i>${r}`).join(' ') + '</div>' : ''}
       <div><span style="color:${COR_R[3]}">━</span> 3 km · <span style="color:${COR_R[5]}">╍</span> 5 km · cinza = já coberto · verde = área nova</div>`;
@@ -375,16 +375,16 @@
     const v = [];
     if (c.precisao !== 'pino_manual' && c.precisao !== 'coordenada') v.push(['', `O ponto é ${ROT_P[c.precisao] || 'aproximado'}. Arraste o pino até o imóvel antes de decidir: a sobreposição muda com algumas centenas de metros.`]);
     if (F.naoAvaliadas.length) v.push(['verm', `Cobertura parcial: ${F.lojas.length} de ${F.total} lojas avaliadas. ${F.naoAvaliadas.length} sem ponto no mapa (${F.naoAvaliadas.map((l) => esc(l.nome)).join(', ')}) podem sobrepor esta área e não entraram no cálculo.`]);
-    if (a.agg.cobertura < 0.5) v.push(['verm', 'Este ponto está fora de São Paulo e Santa Catarina, que são as áreas com dados de demanda. Sem nota de demanda; só a geometria foi calculada.']);
+    if (a.agg.cobertura < 0.5) v.push(['verm', 'Este ponto está fora de São Paulo, Santa Catarina e Minas Gerais, que são as áreas com dados de demanda. Sem nota de demanda; só a geometria foi calculada.']);
     else if (a.agg.cobertura < 0.9) v.push(['', `Só ${fmt(a.agg.cobertura * 100)}% do círculo está na área com dados de demanda; os números de moradores, renda e emprego estão subestimados.`]);
     if (a.r.pct_nova < 25 && F.lojas.length && !c._loja) v.push(['verm', `Só ${fmt(a.r.pct_nova)}% da área do círculo é nova: ${fmt(a.r.pct_coberta)}% já está dentro do raio de lojas existentes. A nota considera a demanda do entorno, mas abrir aqui tende a dividir clientes com essas lojas (canibalização).`]);
     if (c.imovel == null && !c._loja) v.push(['', `Viabilidade do imóvel não informada: a nota é parcial (o peso de ${S.cfg.pesos.imovel} é redistribuído).`]);
-    if (a.r.lojas_dentro.length || a.r.lojas_sobrepostas.length) v.push(['', 'A situação das lojas vizinhas foi conferida no Google Maps em 19/11/2026 (SC em 20/11/2026); confirme com a operação antes de decidir, porque a ficha do Google pode estar desatualizada.']);
+    if (a.r.lojas_dentro.length || a.r.lojas_sobrepostas.length) v.push(['', 'A situação das lojas vizinhas foi conferida no Google Maps em 19/11/2026 (SC em 20/11/2026 e MG em 29/11/2026); confirme com a operação antes de decidir, porque a ficha do Google pode estar desatualizada.']);
     return v;
   }
   function blocoCidade(c, R) {
     const m = cidadeDe(c.lat, c.lng);
-    if (!m) return '<div class="caixa"><h3>A cidade como um todo</h3><p class="mut">Este ponto está fora de São Paulo e Santa Catarina, que são as áreas com totais na base.</p></div>';
+    if (!m) return '<div class="caixa"><h3>A cidade como um todo</h3><p class="mut">Este ponto está fora de São Paulo, Santa Catarina e Minas Gerais, que são as áreas com totais na base.</p></div>';
     const { agg } = analisar(c, R); const lj = lojasNaCidade(m);
     const lin = (rot, a, b) => `<tr><td>${rot}</td><td>${a}</td><td>${b}</td></tr>`;
     const razao = lj.length ? `${fmt(m.pop / lj.length)} moradores por loja` : '';
@@ -527,10 +527,10 @@
     lista.sort((a, b) => { const x = val(a, S.cid.ord), y = val(b, S.cid.ord); const r = typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : (x == null ? -1 : x) - (y == null ? -1 : y); return S.cid.desc ? -r : r; });
     const card = (m) => { const aberta = S.cid.abertas.has(m.cd); const nl = lojasNaCidade(m).length;
       return `<details class="cidade" data-cd="${esc(m.cd)}"${aberta ? ' open' : ''}><summary><span class="mais" aria-hidden="true"></span><span class="nm">${esc(m.nome)}${!nl && lojasVizinhas(m).length ? ' <span class="chip viz">loja na região</span>' : ''}${nl ? ` <span class="chip">${nl} loja${nl > 1 ? 's' : ''}</span>` : ''}</span><span class="rs"><b>${reais(m.consumo)}</b> por mês · ${mil(m.pop)} moradores</span><span class="ix" title="Índice geral (0 a 100)">${m.indice == null ? '—' : Math.round(m.indice)}</span></summary><div class="corpo">${aberta ? corpoCidade(m) : ''}</div></details>`; };
-    el.innerHTML = `<div class="caixa"><h3>Cidades de São Paulo e Santa Catarina</h3>
+    el.innerHTML = `<div class="caixa"><h3>Cidades de São Paulo, Santa Catarina e Minas Gerais</h3>
       <p class="mut peq">Totais da cidade inteira (Censo 2022, RAIS 2025, CNPJ ativo em 11/10/2026). <b>Potencial de consumo</b> = renda média do responsável × responsáveis com renda declarada, em R$ por mês: mede poder de compra, não é gasto medido nem faturamento. O índice (0 a 100) é a média simples das posições em potencial de consumo, renda, empregos e restaurantes por 10 mil moradores. Abra uma cidade com o <b>+</b>.</p>
       <div class="filtros"><input id="cidBusca" type="search" placeholder="Filtrar cidade" value="${esc(S.cid.q)}" aria-label="Filtrar cidade">
-        <label class="peq">Estado <select id="cidUf"><option value=""${S.cid.uf === '' ? ' selected' : ''}>SP e SC</option><option value="35"${S.cid.uf === '35' ? ' selected' : ''}>São Paulo</option><option value="42"${S.cid.uf === '42' ? ' selected' : ''}>Santa Catarina</option></select></label>
+        <label class="peq">Estado <select id="cidUf"><option value=""${S.cid.uf === '' ? ' selected' : ''}>SP, SC e MG</option><option value="35"${S.cid.uf === '35' ? ' selected' : ''}>São Paulo</option><option value="42"${S.cid.uf === '42' ? ' selected' : ''}>Santa Catarina</option><option value="31"${S.cid.uf === '31' ? ' selected' : ''}>Minas Gerais</option></select></label>
         <label class="peq">Ordenar por <select id="cidOrd">${CID_ORD.map(([k, r]) => `<option value="${k}"${S.cid.ord === k ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
         <button id="cidDir" class="btn" title="Inverter a ordem" aria-label="Inverter a ordem">${S.cid.desc ? '▼ maior primeiro' : '▲ menor primeiro'}</button>
         <label class="peq"><input type="checkbox" id="cidSem" ${S.cid.semLoja ? 'checked' : ''}> só cidades sem loja</label></div>
@@ -579,7 +579,7 @@
     const ef = lojasEf();
     const linhas = ef.map((l) => {
       const ign = S.ignorar.includes(l.id); const sem = l.lat == null;
-      const tags = `${l.shopping ? '<span class="tag verm">shopping</span>' : ''}${l.duplicata_de ? '<span class="tag">duplicata</span>' : ''}${l.status_operacional === 'fechada' ? '<span class="tag verm">fechada</span>' : ''}${l.status_operacional === 'aberta_conferida' ? '<span class="tag az">aberta</span>' : ''}${l.grupo === 'outros' ? '<span class="tag">só LinkedIn</span>' : ''}${l.grupo === 'entorno' ? '<span class="tag az">entorno</span>' : ''}${l.grupo === 'sc' ? '<span class="tag az">Santa Catarina</span>' : ''}`;
+      const tags = `${l.shopping ? '<span class="tag verm">shopping</span>' : ''}${l.duplicata_de ? '<span class="tag">duplicata</span>' : ''}${l.status_operacional === 'fechada' ? '<span class="tag verm">fechada</span>' : ''}${l.status_operacional === 'aberta_conferida' ? '<span class="tag az">aberta</span>' : ''}${l.grupo === 'outros' ? '<span class="tag">só LinkedIn</span>' : ''}${l.grupo === 'entorno' ? '<span class="tag az">entorno</span>' : ''}${l.grupo === 'sc' ? '<span class="tag az">Santa Catarina</span>' : ''}${l.grupo === 'mg' ? '<span class="tag az">Minas Gerais</span>' : ''}`;
       const ponto = sem ? `<button class="btn sec lojaMarcar" data-id="${esc(l.id)}">Marcar no mapa</button>` : esc(ROT_Q[l.geo_qualidade] || '');
       return `<tr><td class="lj-c"><input type="checkbox" class="lojaChk" data-id="${esc(l.id)}" ${ign ? '' : 'checked'} aria-label="Considerar ${esc(l.nome)}"></td>
         <td><a href="#" class="lojaIr" data-id="${esc(l.id)}">${esc(l.nome)}</a>
@@ -603,11 +603,11 @@
     <h3>Dados de demanda (grade de 500 m)</h3>
     <ul><li>${esc(D.demanda_grid.fontes.moradores_domicilios_renda)}</li><li>${esc(D.demanda_grid.fontes.empregos)}</li><li>${esc(D.demanda_grid.fontes.restaurantes)}</li><li>${esc(D.demanda_grid.fontes.academias)}</li></ul>
     <p>Validação contra o cálculo exato por interseção de setores, em 20 pontos e dois raios: erro mediano de 0,3% em moradores, 0,9% em empregos e 0,2% em renda (máximo de 11% em empregos de um ponto). Detalhes em <code>data/VALIDACAO_DEMANDA.md</code>.</p>
-    <p>Cobertura dos dados de demanda: os estados de São Paulo (645 municípios) e Santa Catarina (295), inteiros. Fora deles o app avisa e não calcula nota de demanda.</p>
+    <p>Cobertura dos dados de demanda: os estados de São Paulo (645 municípios), Santa Catarina (295) e Minas Gerais (853), inteiros. Fora deles o app avisa e não calcula nota de demanda.</p>
     <h3>Lojas</h3>
-    <p>Base de ${D.lojas.n} registros: o levantamento de 19/11/2026 (planilhas e LinkedIn), geocodificado no CNEFE do IBGE, conferido uma a uma no Google Maps no mesmo dia (consulta manual). Resultado: ${D.lojas.lojas.filter((l) => l.status_operacional === 'aberta_conferida').length} com ficha aberta, Valinhos fechada, e 2 duplicatas prováveis sem ficha (Campinas Cambuí – Galizia e Vinhedo incompleto). A conferência achou 4 lojas que faltavam no cadastro (Araraquara, Paulínia, Franca e Catanduva) e pôs no mapa Atibaia, Bauru e Bragança Paulista, que existiam sem ponto. Em 20/11/2026 a mesma consulta no Google Maps achou 2 lojas em Santa Catarina (Florianópolis e Joinville), incluídas em um grupo próprio; as demais cidades grandes de SC consultadas (Blumenau, Balneário Camboriú, Itajaí, Chapecó, Criciúma, São José, Jaraguá do Sul e Lages) não têm Mana Poke. Ficha do Google aberta não prova faturamento nem que a loja seguirá aberta: confirme com a operação. Endereços com número divergente entre fontes aparecem no arquivo <code>data/RELATORIO_QUALIDADE.md</code>.</p>
+    <p>Base de ${D.lojas.n} registros: o levantamento de 19/11/2026 (planilhas e LinkedIn), geocodificado no CNEFE do IBGE, conferido uma a uma no Google Maps no mesmo dia (consulta manual). Resultado: ${D.lojas.lojas.filter((l) => l.status_operacional === 'aberta_conferida').length} com ficha aberta, Valinhos fechada, e 2 duplicatas prováveis sem ficha (Campinas Cambuí – Galizia e Vinhedo incompleto). A conferência achou 4 lojas que faltavam no cadastro (Araraquara, Paulínia, Franca e Catanduva) e pôs no mapa Atibaia, Bauru e Bragança Paulista, que existiam sem ponto. Em 20/11/2026 a mesma consulta no Google Maps achou 2 lojas em Santa Catarina (Florianópolis e Joinville), incluídas em um grupo próprio; as demais cidades grandes de SC consultadas (Blumenau, Balneário Camboriú, Itajaí, Chapecó, Criciúma, São José, Jaraguá do Sul e Lages) não têm Mana Poke. Em 29/11/2026 a consulta no Google Maps achou 5 lojas em Minas Gerais (Belo Horizonte, Uberlândia, Uberaba, Juiz de Fora e Poços de Caldas), também em grupo próprio; foram consultadas e não têm loja Mana Poke: Contagem, Betim, Montes Claros, Varginha, Pouso Alegre, Nova Lima, Divinópolis, Ipatinga, Governador Valadares, Sete Lagoas, Lavras, Itajubá, Patos de Minas, Barbacena, Araxá, Passos, Santa Luzia, Teófilo Otoni, Alfenas e Extrema. Ficha do Google aberta não prova faturamento nem que a loja seguirá aberta: confirme com a operação. Endereços com número divergente entre fontes aparecem no arquivo <code>data/RELATORIO_QUALIDADE.md</code>.</p>
     <h3>Concorrentes</h3>
-    <p>Mapa e contagens usam CNPJs ativos da Receita Federal (base de 11/10/2026) de restaurante, lanchonete ou açaí cujo <b>nome fantasia</b> indica poke, saudável/fit, açaí ou japonês, a até 6 km de alguma loja (hoje todas em SP; Santa Catarina entra se houver loja lá). É uma aproximação: não aparece concorrente sem essas palavras no nome, nem quem ainda não tem CNPJ ativo, e endereço aproximado pode deslocar o ponto. Não entra na nota; é contexto.</p>
+    <p>Mapa e contagens usam CNPJs ativos da Receita Federal (base de 11/10/2026) de restaurante, lanchonete ou açaí cujo <b>nome fantasia</b> indica poke, saudável/fit, açaí ou japonês, a até 6 km de alguma loja (em SP, SC e MG, onde há loja). É uma aproximação: não aparece concorrente sem essas palavras no nome, nem quem ainda não tem CNPJ ativo, e endereço aproximado pode deslocar o ponto. Não entra na nota; é contexto.</p>
     <h3>O que a nota não é</h3>
     <p><b>A cidade como um todo:</b> o detalhe de cada local compara o raio com a cidade inteira (Censo 2022, RAIS 2025 e CNPJ). O “índice da cidade” é a média simples de quatro posições entre as cidades do app (população, renda, empregos e restaurantes por 10 mil moradores); serve para comparar cidades e não entra na nota do ponto.</p>
     <p><b>Bairro de um ponto:</b> o app descobre o bairro pelos endereços mais próximos: o bairro escrito pelas empresas ativas no CNPJ (Receita Federal, base de 11/10/2026) e, ao lado, o distrito/localidade dos CEPs (IBGE, CNEFE/Censo 2022). É uma referência aproximada, em quadras de uns 280 m. Nomes populares de empreendimento ou de região podem não ser bairro oficial.</p>
@@ -773,7 +773,7 @@
       <h2>Ranking das candidatas</h2><table><thead><tr><th>Candidata</th>${rs.map((R) => `<th>Nota ${R} km</th><th>% nova</th><th>Moradores</th><th>Renda (R$)</th><th>Empregos</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table>
       <p>* nota parcial: falta algum componente (por exemplo, a viabilidade do imóvel). Pontos marcados como aproximados devem ser confirmados no local.</p>
       ${c ? `<h2>Detalhe: ${esc(c.nome)}</h2>${rs.map((R) => { const a = analisar(c, R); return `<section><h3>${R} km — nota ${fmt(a.n.nota)}</h3><ul>${a.n.componentes.map((k) => `<li>${esc(k.rotulo)} (peso ${k.peso}): ${k.disponivel ? fmt(k.valor) + ' de 100' : 'indisponível'} — fonte: ${esc(k.fonte)}</li>`).join('')}</ul><p>Área nova ${fmt(a.r.area_nova_km2, 1)} km² (${fmt(a.r.pct_nova)}%); já coberta ${fmt(a.r.area_coberta_km2, 1)} km². Lojas dentro do raio: ${a.r.lojas_dentro.map((x) => esc(x.nome) + ' (' + fmt(x.d, 1) + ' km)').join('; ') || 'nenhuma'}.</p></section>`; }).join('')}` : ''}
-      <h2>Fontes e limites</h2><p>Moradores, domicílios e renda: IBGE, Censo 2022. Empregos: RAIS (MTE). Restaurantes e academias: CNPJ (Receita Federal, ativos). Lojas: levantamento de 19/11/2026 conferido no Google Maps (SC em 20/11/2026), geocodificado no CNEFE do IBGE; ficha aberta não prova que a loja segue operando. A nota mede potencial de demanda e cobertura, não prevê faturamento. Distâncias em linha reta.</p>`;
+      <h2>Fontes e limites</h2><p>Moradores, domicílios e renda: IBGE, Censo 2022. Empregos: RAIS (MTE). Restaurantes e academias: CNPJ (Receita Federal, ativos). Lojas: levantamento de 19/11/2026 conferido no Google Maps (SC em 20/11/2026 e MG em 29/11/2026), geocodificado no CNEFE do IBGE; ficha aberta não prova que a loja segue operando. A nota mede potencial de demanda e cobertura, não prevê faturamento. Distâncias em linha reta.</p>`;
     window.print();
   }
 
@@ -844,7 +844,7 @@
   // ---------- início ----------
   const salvo = lerArmazenado();
   if (salvo && salvo.v === 1) {
-    if (salvo.cfg) { S.cfg = Object.assign(PADRAO(), salvo.cfg, { pesos: Object.assign({}, DM.PESOS_PADRAO, salvo.cfg.pesos || {}), grupos: Object.assign({ rmsp: true, entorno: true, outros: true, sc: true }, salvo.cfg.grupos || {}), conc: Object.assign({ poke: true, saudavel: false, acai: false, japones: false }, salvo.cfg.conc || {}) }); }
+    if (salvo.cfg) { S.cfg = Object.assign(PADRAO(), salvo.cfg, { pesos: Object.assign({}, DM.PESOS_PADRAO, salvo.cfg.pesos || {}), grupos: Object.assign({ rmsp: true, entorno: true, outros: true, sc: true, mg: true }, salvo.cfg.grupos || {}), conc: Object.assign({ poke: true, saudavel: false, acai: false, japones: false }, salvo.cfg.conc || {}) }); }
     S.cand = Array.isArray(salvo.cand) ? salvo.cand.filter((c) => c && brasilOk(+c.lat, +c.lng)) : [];
     if (!salvo.semV2) { S.cand = S.cand.filter((c) => !(c.origem === 'v7' && c.imovel == null && !c.obs && !c.aluguel && c.precisao === 'area_aproximada')); S.cen = S.cen.filter((id) => S.cand.some((c) => c.id === id)); } S.ajLojas = salvo.ajLojas || {}; S.ignorar = salvo.ignorar || []; S.cen = salvo.cen || [];
   } else S.cand = [];

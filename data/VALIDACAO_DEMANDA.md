@@ -62,3 +62,15 @@ renda erro mediano 0.18 % | máx 1.23 %
 ```
 
 A população somada da grade de SC bate com o Censo 2022 (7.610.361).
+
+## Minas Gerais (conferência de 29/11/2026)
+
+12 pontos em 12 cidades de MG (Belo Horizonte, Uberlândia, Juiz de Fora, Montes Claros, Uberaba, Contagem, Poços de Caldas, Varginha, Governador Valadares, Ipatinga, Diamantina, Pouso Alegre), 2 raios, mesma comparação com o cálculo exato por interseção de setores e por CEP:
+
+```
+pop erro mediano 0.63 % | máx 2.45 %
+emp erro mediano 0.46 % | máx 5.98 %
+renda erro mediano 0.15 % | máx 1.11 %
+```
+
+A população somada da grade de MG bate com o Censo 2022 (20.539.989); a grade inteira (SP + SC + MG) soma 72.561.588. Limite conhecido: em algumas cidades o RAIS não tem endereço por CEP que dê para localizar (154 dos 853 municípios de MG têm zero vínculos geolocalizados; Diamantina aparece com 0 empregos no raio, igual no cálculo exato). Nesses lugares o componente "comércio e emprego" da nota subestima o real. Poços de Caldas 3 km tem a maior diferença de empregos (+6%).

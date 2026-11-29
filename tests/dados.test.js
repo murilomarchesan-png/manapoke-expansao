@@ -10,18 +10,18 @@ const cand = R('data', 'candidatas.json');
 const grid = R('data', 'demanda_grid.json');
 const refs = R('data', 'referencias.json');
 
-test('Base de lojas: 64 registros, ids únicos, status conferido no Google Maps (19/11)', () => {
-  assert.equal(lojas.length, 64);
-  assert.equal(new Set(lojas.map((l) => l.id)).size, 64);
+test('Base de lojas: 69 registros, ids únicos, status conferido no Google Maps (19/11)', () => {
+  assert.equal(lojas.length, 69);
+  assert.equal(new Set(lojas.map((l) => l.id)).size, 69);
   assert.ok(lojas.every((l) => ['aberta_conferida', 'fechada', 'nao_encontrada', 'nao_verificado'].includes(l.status_operacional)));
   assert.deepEqual(lojas.filter((l) => l.status_operacional === 'fechada').map((l) => l.id), ['valinhos']);
-  for (const id of ['atibaia', 'bauru', 'braganca-paulista', 'araraquara', 'paulinia', 'franca', 'catanduva', 'florianopolis', 'joinville']) { const l = lojas.find((x) => x.id === id); assert.ok(l && l.lat != null && l.status_operacional === 'aberta_conferida', id); }
+  for (const id of ['atibaia', 'bauru', 'braganca-paulista', 'araraquara', 'paulinia', 'franca', 'catanduva', 'florianopolis', 'joinville', 'belo-horizonte', 'uberlandia', 'uberaba', 'juiz-de-fora', 'pocos-de-caldas']) { const l = lojas.find((x) => x.id === id); assert.ok(l && l.lat != null && l.status_operacional === 'aberta_conferida', id); }
 });
 
-test('Lojas: coordenadas só em SP e SC e nenhuma inventada para pendentes', () => {
+test('Lojas: coordenadas só em SP, SC e MG e nenhuma inventada para pendentes', () => {
   const comPonto = lojas.filter((l) => l.lat != null);
-  assert.ok(comPonto.length >= 63);
-  for (const l of comPonto) assert.ok(l.lat > -29.4 && l.lat < -19.5 && l.lng > -53.9 && l.lng < -44, `${l.id} fora de SP e SC`);
+  assert.ok(comPonto.length >= 68);
+  for (const l of comPonto) assert.ok(l.lat > -29.4 && l.lat < -14.2 && l.lng > -53.9 && l.lng < -39.8, `${l.id} fora de SP, SC e MG`);
   for (const l of lojas.filter((x) => x.lat == null)) assert.equal(l.geo_qualidade, 'pendente', `${l.id} sem ponto deve estar pendente`);
   assert.ok(comPonto.every((l) => ['cnefe_numero_exato', 'cnefe_numero_proximo', 'osm_ponto_shopping', 'google_maps'].includes(l.geo_qualidade)));
 });
@@ -50,7 +50,7 @@ test('Grade de demanda: colunas coerentes, sem valores negativos, totais plausí
   assert.equal(grid.colunas.length, grid.celulas[0].length);
   assert.ok(grid.celulas.every((r) => r.slice(2).every((v) => v >= 0)));
   const pop = grid.celulas.reduce((s, r) => s + r[2], 0);
-  assert.ok(pop > 51.9e6 && pop < 52.2e6, 'pop=' + pop); // SP (44.411.238) + SC (7.610.361), Censo 2022
+  assert.ok(pop > 72.5e6 && pop < 72.6e6, 'pop=' + pop); // SP (44.411.238) + SC (7.610.361) + MG (20.539.989), Censo 2022
 });
 
 test('Referências: 101 quantis ordenados para 3 e 5 km', () => {
@@ -68,14 +68,14 @@ test('Índice de ruas: cada município listado tem arquivo e contagem coerente',
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'data', 'ruas', '3550308.js')));
 });
 
-test('concorrentes (CNPJ): categorias validas, coordenadas em SP e SC, sem duplicata exata', () => {
+test('concorrentes (CNPJ): categorias validas, coordenadas em SP, SC e MG, sem duplicata exata', () => {
   global.window = global.window || {}; global.MP_DATA = (window.MP_DATA = window.MP_DATA || {});
   require('../data/concorrentes.js');
   const C = MP_DATA.concorrentes;
-  assert.ok(C.rows.length > 2500);
+  assert.ok(C.rows.length > 3000);
   const seen = new Set();
   for (const [lat, lng, cat, nome] of C.rows) {
-    assert.ok(lat < -19 && lat > -29.4 && lng < -44 && lng > -53.9);
+    assert.ok(lat < -14.2 && lat > -29.4 && lng < -39.8 && lng > -53.9);
     assert.ok(C.cats[cat] && nome);
     const k = lat + '|' + lng + '|' + nome; assert.ok(!seen.has(k)); seen.add(k);
     assert.ok(!/mana poke/i.test(nome));

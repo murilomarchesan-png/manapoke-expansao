@@ -231,6 +231,41 @@
    "lng": -48.8496162,
    "verificada_em": "2026-11-20",
    "obs": "Loja de Santa Catarina; ficha do Google Maps com 226 avaliações (nota 4,6)."
+  },
+  "belo-horizonte": {
+   "status": "aberta_conferida",
+   "lat": -19.9493867,
+   "lng": -43.9213615,
+   "verificada_em": "2026-11-29",
+   "obs": "Ficha do Google Maps (Mana Poke BH)."
+  },
+  "uberlandia": {
+   "status": "aberta_conferida",
+   "lat": -18.916562,
+   "lng": -48.2639323,
+   "verificada_em": "2026-11-29",
+   "obs": "Ficha do Google Maps (Mana Poke Uberlândia)."
+  },
+  "uberaba": {
+   "status": "aberta_conferida",
+   "lat": -19.7475724,
+   "lng": -47.9396368,
+   "verificada_em": "2026-11-29",
+   "obs": "Ficha do Google Maps (Mana Poke Uberaba)."
+  },
+  "juiz-de-fora": {
+   "status": "aberta_conferida",
+   "lat": -21.776592,
+   "lng": -43.3479537,
+   "verificada_em": "2026-11-29",
+   "obs": "Ficha do Google Maps (Mana Poke Juiz de Fora), 438 avaliações (nota 4,9)."
+  },
+  "pocos-de-caldas": {
+   "status": "aberta_conferida",
+   "lat": -21.7887894,
+   "lng": -46.5680433,
+   "verificada_em": "2026-11-29",
+   "obs": "Ficha do Google Maps (Mana Poke Centro), 160 avaliações (nota 4,4)."
   }
  }
 }
