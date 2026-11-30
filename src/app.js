@@ -183,7 +183,7 @@
   const map = L.map('mapa', { preferCanvas: true, zoomControl: true }).setView([-23.58, -46.65], 11);
   const bases = {
     osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© colaboradores do OpenStreetMap' }),
-    carto: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' }),
+    esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, HERE, Garmin, © OpenStreetMap' }), // o CARTO passou a exigir chave de API (nov/2026)
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }),
   };
   let baseAtual = null; let erros = 0;
@@ -195,7 +195,7 @@
   Object.keys(bases).forEach((k) => bases[k].on('tileerror', () => {
     if (k !== baseAtual) return;
     if (++erros === 8) {
-      const prox = k === 'osm' ? 'carto' : k === 'carto' ? 'sat' : null;
+      const prox = k === 'osm' ? 'esri' : k === 'esri' ? 'sat' : null;
       if (prox) { trocarBase(prox, 'O fundo do mapa não carregou; troquei automaticamente.'); salvar(); }
     }
   }));
@@ -438,14 +438,14 @@
       ${textoIndicadores(m)}
       ${textoSuperior(m)}
       <div class="cidade-lista">
-        <div><b>${m.rkPop}º</b> em população <span class="mut">entre ${MUN.n} cidades</span></div>
+        <div><b>${m.rkPop}º</b> em população <span class="mut">entre ${fmt(MUN.n)} cidades</span></div>
         <div><b>${m.rkRenda || '—'}º</b> em renda <span class="mut">do responsável</span></div>
         <div><b>${m.rkCons || '—'}º</b> em potencial de consumo <span class="mut">por mês</span></div>
         <div><b>${m.rkEmp}º</b> em empregos <span class="mut">formais</span></div>
         <div><b>${m.indice == null ? '—' : Math.round(m.indice)}</b> índice da cidade <span class="mut">(0 a 100)</span></div>
       </div>
       <p><b>Lojas Mana Poke na cidade:</b> ${lj.length ? `${lj.length} (${lj.map((l) => esc(l.nome)).join(', ')}) · ${razao}` : '<span class="tag lar">nenhuma loja avaliada</span> cidade ainda sem Mana Poke nos cálculos'}</p>
-      <p class="mut peq">Índice da cidade = média simples de quatro posições (população, renda, empregos e restaurantes por 10 mil moradores) entre as ${MUN.n} cidades do app. É só uma referência para comparar cidades; não entra na nota do ponto.</p></div>`;
+      <p class="mut peq">Índice da cidade = média simples de quatro posições (população, renda, empregos e restaurantes por 10 mil moradores) entre as ${fmt(MUN.n)} cidades do app. É só uma referência para comparar cidades; não entra na nota do ponto.</p></div>`;
   }
   const veredito = (n) => (n == null ? 'sem dados' : n >= 60 ? 'potencial alto' : n >= 40 ? 'potencial médio' : 'potencial baixo');
   function blocoRaio(c, R) {
@@ -476,7 +476,7 @@
     if (!rs.includes(S.detR)) S.detR = rs[0];
     const bd = bairroDe(c.lat, c.lng);
     const resumo = rs.map((R) => { const a = analisar(c, R); return `<button class="resumo${R === S.detR ? ' ativo' : ''}" data-detr="${R}" aria-pressed="${R === S.detR}"><span class="mut">Raio de ${R} km</span><span class="nota grande ${clsNota(a.n.nota)}">${a.n.nota == null ? '—' : Math.round(a.n.nota)}${a.n.parcial && a.n.nota != null ? '*' : ''}</span><span>${veredito(a.n.nota)}${a.n.parcial ? ' · parcial' : ''}</span><span class="mut peq">${fmt(a.r.pct_nova)}% área nova · ${fmt(a.agg.pop)} moradores</span></button>`; }).join('');
-    el.innerHTML = `<div class="caixa"><div class="linha"><button class="btn sec" id="btnVoltar">← Ranking</button><button class="btn sec" id="btnCentrar">Centralizar no mapa</button></div>
+    el.innerHTML = `<div class="caixa"><div class="linha"><button class="btn sec" id="btnVoltar">← Ranking</button><button class="btn sec" id="btnCentrar">Centralizar no mapa</button><button class="btn" id="btnPdfPonto" title="Abre a janela de impressão: escolha Salvar como PDF">Relatório em PDF</button></div>
       <h2 class="titulo">${eLoja ? 'Loja · ' : S.cand.indexOf(c) + 1 + '. '}${esc(c.nome)}</h2>${eLoja ? `<p class="mut peq">Loja da base de lojas (${txtStatus(c._loja)}). Os números abaixo são da região em volta dela; a sobreposição desconta a própria loja e conta só as outras.</p>` : ''}
       <p class="bairro-linha"><b>Bairro:</b> ${esc(bairroLinha(bd))}${bd && bd.local && bd.local !== bd.bairro ? `<br><span class="mut">Distrito/localidade pelos CEPs: ${esc(bd.local)}</span>` : ''}</p>
       <p class="mut peq">${esc(c.referencia || '')} · ${fmt(c.lat, 5)}, ${fmt(c.lng, 5)} · ${esc(ROT_P[c.precisao] || '')}</p></div>
@@ -492,6 +492,7 @@
       <div class="linha"><button class="btn perigo" id="btnRemover">Remover candidata</button></div></details>`}`;
     $('#btnVoltar').onclick = () => setAba('cand');
     $('#btnCentrar').onclick = () => map.setView([c.lat, c.lng], 14);
+    $('#btnPdfPonto').onclick = () => pdfPonto(c);
     if (eLoja) return;
     $('#dNome').onchange = (e) => { c.nome = e.target.value.trim().slice(0, 80) || c.nome; salvar(); atualizarTudo(); };
     $('#dImovel').onchange = (e) => { const v = e.target.value === '' ? null : Math.min(10, Math.max(0, parseFloat(e.target.value))); c.imovel = isFinite(v) ? v : null; salvar(); atualizarTudo(); };
@@ -502,32 +503,40 @@
   }
 
   // ---------- cenário ----------
-  function renderCenario() {
-    const el = $('#cenario'); const cs = S.cand.filter((c) => S.cen.includes(c.id));
-    let h = `<div class="caixa"><h3>Cenário de abertura conjunta</h3><p class="mut peq">Marque 2 ou 3 candidatas na coluna "Cen." do ranking. Para cada uma o app mostra a loja existente mais próxima e quanta gente, consumo e emprego existem só na <b>área nova</b> (o que ainda não é atendido pelas lojas atuais). Depois soma o conjunto, descontando o que uma candidata tira da outra.</p>`;
-    h += cs.length ? '<ul>' + cs.map((c) => `<li>${esc(c.nome)} <button class="btn sec" data-rm="${esc(c.id)}">tirar</button></li>`).join('') + '</ul>' : '<p class="mut">Nenhuma candidata marcada.</p>';
-    h += '</div>';
-    if (cs.length >= 2) {
-      if (cs.length > 3) h += '<div class="alerta">Cenários com mais de 3 aberturas simultâneas ficam pouco realistas; confira os números com cuidado.</div>';
-      for (const R of radii()) {
-        const cn = G.cenario(cs.map((c) => ({ id: c.id, nome: c.nome, p: [c.lat, c.lng] })), R, F.lojas, R);
-        const ref = G.multiAreaKm2(uniaoLojas(R));
-        const linhas = cs.map((c) => { const a = analisar(c, R); const n = dem.agregarPoligono(a.r.geo_nova); return { c, a, n, ok: !a.r.geo_nova.length || n.cobertura >= 0.5 }; });
-        const conj = dem.agregarPoligono(cn.geo_conjunto); const okConj = !cn.geo_conjunto.length || conj.cobertura >= 0.5;
-        const somaPop = linhas.reduce((t, x) => t + x.n.pop, 0), somaCons = linhas.reduce((t, x) => t + (x.n.massa_renda || 0), 0), somaEmp = linhas.reduce((t, x) => t + x.n.empregos, 0);
-        const pares = []; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const d = G.haversineKm([cs[i].lat, cs[i].lng], [cs[j].lat, cs[j].lng]); pares.push(`${esc(cs[i].nome)} ↔ ${esc(cs[j].nome)}: ${fmt(d, 1)} km${d < R ? ' <span class="tag verm">uma está dentro do raio da outra</span>' : d < 2 * R ? ' <span class="tag lar">círculos se sobrepõem</span>' : ' <span class="tag az">sem sobreposição</span>'}`); }
-        const tr = linhas.map(({ c, a, n, ok }) => { const mp = a.r.mais_proxima; return `<tr><td>${esc(c.nome)}</td><td>${mp ? esc(mp.nome) + '<br><span class="mut">' + fmt(mp.d, 1) + ' km</span>' : '—'}</td><td>${fmt(a.r.pct_coberta)}%</td><td>${ok ? mil(n.pop) : '—'}</td><td>${ok ? (n.massa_renda < 1 ? '0' : reais(n.massa_renda).replace('R$ ', '')) : '—'}</td><td>${ok ? mil(n.empregos) : '—'}</td></tr>`; }).join('');
-        const tile = (v, r) => `<div class="tile"><b>${v}</b><span>${r}</span></div>`;
-        h += `<div class="caixa"><h3>Raio de ${R} km: o que cada abertura acrescenta</h3>
+  /** Números do cenário de abertura conjunta para um raio (usados na tela e no relatório). */
+  function dadosCenario(cs, R) {
+    const cn = G.cenario(cs.map((c) => ({ id: c.id, nome: c.nome, p: [c.lat, c.lng] })), R, F.lojas, R);
+    const ref = G.multiAreaKm2(uniaoLojas(R));
+    const linhas = cs.map((c) => { const a = analisar(c, R); const n = dem.agregarPoligono(a.r.geo_nova); return { c, a, n, ok: !a.r.geo_nova.length || n.cobertura >= 0.5 }; });
+    const conj = dem.agregarPoligono(cn.geo_conjunto); const okConj = !cn.geo_conjunto.length || conj.cobertura >= 0.5;
+    return { cn, ref, linhas, conj, okConj };
+  }
+  function blocoCenario(cs, R) {
+    const { cn, ref, linhas, conj, okConj } = dadosCenario(cs, R);
+    const somaPop = linhas.reduce((t, x) => t + x.n.pop, 0), somaCons = linhas.reduce((t, x) => t + (x.n.massa_renda || 0), 0);
+    const pares = []; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const d = G.haversineKm([cs[i].lat, cs[i].lng], [cs[j].lat, cs[j].lng]); pares.push(`${esc(cs[i].nome)} ↔ ${esc(cs[j].nome)}: ${fmt(d, 1)} km${d < R ? ' <span class="tag verm">uma está dentro do raio da outra</span>' : d < 2 * R ? ' <span class="tag lar">círculos se sobrepõem</span>' : ' <span class="tag az">sem sobreposição</span>'}`); }
+    const tr = linhas.map(({ c, a, n, ok }) => { const mp = a.r.mais_proxima; return `<tr><td>${esc(c.nome)}</td><td>${mp ? esc(mp.nome) + '<br><span class="mut">' + fmt(mp.d, 1) + ' km</span>' : '—'}</td><td>${fmt(a.r.pct_coberta)}%</td><td>${ok ? mil(n.pop) : '—'}</td><td>${ok ? (n.massa_renda < 1 ? '0' : reais(n.massa_renda).replace('R$ ', '')) : '—'}</td><td>${ok ? mil(n.empregos) : '—'}</td></tr>`; }).join('');
+    const tile = (v, r) => `<div class="tile"><b>${v}</b><span>${r}</span></div>`;
+    return `<div class="caixa"><h3>Raio de ${R} km: o que cada abertura acrescenta</h3>
           <p class="mut peq">Compara cada candidata com as lojas existentes (${F.lojas.length} avaliadas). "Já coberto" é a parte do círculo que uma loja atual já alcança; os números ao lado são só da parte nova.</p>
           <table class="cmp comp cen"><thead><tr><th>Candidata</th><th>Loja atual mais próxima</th><th>Já coberto</th><th>Moradores novos</th><th>Consumo novo (R$/mês)</th><th>Empregos novos</th></tr></thead><tbody>${tr}</tbody></table>
           <h4 class="sub">O conjunto</h4>
           <div class="kpi">${tile(okConj ? mil(conj.pop) : '—', 'moradores na área nova do conjunto')}${tile(okConj ? reais(conj.massa_renda) : '—', 'consumo por mês na área nova do conjunto')}${tile(okConj ? mil(conj.empregos) : '—', 'empregos na área nova do conjunto')}${tile(fmt(cn.ganho_conjunto_km2, 1) + ' km²', 'área nova do conjunto')}</div>
           ${okConj ? `<p class="peq">Somando cada candidata sozinha seriam ${mil(somaPop)} moradores e R$ ${reais(somaCons).replace('R$ ', '')} por mês; o conjunto traz ${mil(conj.pop)} e ${reais(conj.massa_renda)}. A diferença (${mil(Math.max(0, somaPop - conj.pop))} moradores) é o que uma candidata tiraria da outra por estarem perto: ${fmt(cn.soma_individual_km2 ? (100 * cn.canibalizacao_km2) / cn.soma_individual_km2 : 0)}% da área.</p>` : '<p class="peq mut">Parte do cenário fica fora da área com dados de demanda, então os números de gente não são mostrados.</p>'}
           <p class="peq">Hoje as lojas avaliadas cobrem ${fmt(ref, 0)} km²; com este cenário passariam a ${fmt(ref + cn.ganho_conjunto_km2, 0)} km².</p><p class="peq">${pares.join('<br>')}</p></div>`;
-      }
+  }
+  function renderCenario() {
+    const el = $('#cenario'); const cs = S.cand.filter((c) => S.cen.includes(c.id));
+    let h = `<div class="caixa"><h3>Cenário de abertura conjunta</h3><p class="mut peq">Marque 2 ou 3 candidatas na coluna "Cen." do ranking. Para cada uma o app mostra a loja existente mais próxima e quanta gente, consumo e emprego existem só na <b>área nova</b> (o que ainda não é atendido pelas lojas atuais). Depois soma o conjunto, descontando o que uma candidata tira da outra.</p>`;
+    h += cs.length ? '<ul>' + cs.map((c) => `<li>${esc(c.nome)} <button class="btn sec" data-rm="${esc(c.id)}">tirar</button></li>`).join('') + '</ul>' : '<p class="mut">Nenhuma candidata marcada.</p>';
+    if (cs.length >= 2) h += '<div class="linha"><button class="btn" id="btnPdfCen" title="Abre a janela de impressão: escolha Salvar como PDF">Relatório comparativo em PDF</button></div>';
+    h += '</div>';
+    if (cs.length >= 2) {
+      if (cs.length > 3) h += '<div class="alerta">Cenários com mais de 3 aberturas simultâneas ficam pouco realistas; confira os números com cuidado.</div>';
+      for (const R of radii()) h += blocoCenario(cs, R);
     }
     el.innerHTML = h;
+    const bp = $('#btnPdfCen'); if (bp) bp.onclick = () => pdfComparativo(cs);
     $$('[data-rm]', el).forEach((b) => (b.onclick = () => { S.cen = S.cen.filter((x) => x !== b.dataset.rm); salvar(); renderTabela(); renderCenario(); renderSelMapa(); }));
   }
 
@@ -553,12 +562,12 @@
       <p class="mut peq">Os ${bs.length} bairros com mais moradores, estimados pela grade de 500 m do Censo 2022 (o bairro vem dos endereços mais próximos, CNPJ e CEP). Clique numa linha para ir ao bairro no mapa.</p>`
       : '<p class="mut peq">A base de endereços só distingue um bairro ou localidade nesta cidade; não dá para listar os principais bairros sem inventar.</p>';
     return `<div class="kpi">${tl(reais(m.consumo), 'potencial de consumo por mês')}${tl(fmt(m.pop), 'moradores')}${tl(m.renda ? 'R$ ' + fmt(m.renda) : '—', 'renda média do responsável')}${tl(fmt(m.empregos), 'empregos formais')}${tl(fmt(m.restaurantes), 'restaurantes e lanchonetes')}${tl(fmt(m.academias), 'academias')}</div>
-      <p class="mut peq">${m.rkCons || '—'}º em potencial de consumo, ${m.rkPop}º em moradores e ${m.rkRenda || '—'}º em renda entre ${MUN.n} cidades · ${fmt(m.dens)} moradores por km² urbano.</p>
+      <p class="mut peq">${m.rkCons || '—'}º em potencial de consumo, ${m.rkPop}º em moradores e ${m.rkRenda || '—'}º em renda entre ${fmt(MUN.n)} cidades · ${fmt(m.dens)} moradores por km² urbano.</p>
       ${textoIndicadores(m)}
       ${textoSuperior(m)}
       <h4>Principais bairros</h4>${tab}
       <p class="peq">${lj.length ? '<b>Lojas Mana Poke na lista:</b> ' + lj.map((l) => esc(l.nome)).join(', ') : (lojasVizinhas(m).length ? '<b>Sem loja dentro da cidade, mas há loja na região (a até 5 km de bairros daqui):</b> ' + lojasVizinhas(m).map((l) => esc(l.nome) + ' (' + esc(l.cidade) + ')').join(', ') : '<span class="mut">Nenhuma loja Mana Poke avaliada nesta cidade nem a até 5 km dos principais bairros.</span>')}</p>
-      <button class="btn cidIr" data-cd="${esc(m.cd)}">Ver a cidade no mapa</button>`;
+      <div class="linha"><button class="btn cidIr" data-cd="${esc(m.cd)}">Ver a cidade no mapa</button><button class="btn cidPdf" data-cd="${esc(m.cd)}" title="Abre a janela de impressão: escolha Salvar como PDF">Relatório da cidade em PDF</button></div>`;
   }
   function renderCidades() {
     const el = $('#cidades'); if (!MUN) { el.innerHTML = '<p class="mut">Sem dados de cidades.</p>'; return; }
@@ -574,7 +583,7 @@
         <label class="peq">Ordenar por <select id="cidOrd">${CID_ORD.map(([k, r]) => `<option value="${k}"${S.cid.ord === k ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
         <button id="cidDir" class="btn" title="Inverter a ordem" aria-label="Inverter a ordem">${S.cid.desc ? '▼ maior primeiro' : '▲ menor primeiro'}</button>
         <label class="peq"><input type="checkbox" id="cidSem" ${S.cid.semLoja ? 'checked' : ''}> só cidades sem loja</label></div>
-      <p class="mut peq">${lista.length} de ${MUN.n} cidades</p>
+      <p class="mut peq">${lista.length} de ${fmt(MUN.n)} cidades</p>
       <div class="lista-cid">${lista.map(card).join('') || '<p class="mut">Nenhuma cidade.</p>'}</div></div>`;
     $('#cidBusca').oninput = debounce((e) => { S.cid.q = e.target.value; const pos = e.target.selectionStart; renderCidades(); const n = $('#cidBusca'); n.focus(); n.setSelectionRange(pos, pos); }, 200);
     $('#cidUf').onchange = (e) => { S.cid.uf = e.target.value; renderCidades(); };
@@ -588,6 +597,7 @@
     }));
     function ligar(c, m) {
       $$('.cidIr', c).forEach((b) => (b.onclick = () => irCidade(b.dataset.cd)));
+      $$('.cidPdf', c).forEach((b) => (b.onclick = () => pdfCidade(m)));
       $$('tr.bi', c).forEach((tr) => { const ir = () => { const bb = bairrosDaCidade(m)[Number(tr.dataset.k)]; if (bb && bb.lat != null) map.setView([bb.lat, bb.lng], 14); }; tr.onclick = ir; tr.onkeydown = (e) => { if (e.key === 'Enter') ir(); }; });
     }
     $$('details.cidade[open]', el).forEach((d) => ligar($('.corpo', d), MUN.rows.find((x) => x.cd === d.dataset.cd)));
@@ -648,12 +658,14 @@
     <p>Base de ${D.lojas.n} registros: o levantamento de 19/11/2026 (planilhas e LinkedIn), geocodificado no CNEFE do IBGE, conferido uma a uma no Google Maps no mesmo dia (consulta manual). Resultado: ${D.lojas.lojas.filter((l) => l.status_operacional === 'aberta_conferida').length} com ficha aberta, Valinhos fechada, e 2 duplicatas prováveis sem ficha (Campinas Cambuí – Galizia e Vinhedo incompleto). A conferência achou 4 lojas que faltavam no cadastro (Araraquara, Paulínia, Franca e Catanduva) e pôs no mapa Atibaia, Bauru e Bragança Paulista, que existiam sem ponto. Em 20/11/2026 a mesma consulta no Google Maps achou 2 lojas em Santa Catarina (Florianópolis e Joinville), incluídas em um grupo próprio; as demais cidades grandes de SC consultadas (Blumenau, Balneário Camboriú, Itajaí, Chapecó, Criciúma, São José, Jaraguá do Sul e Lages) não têm Mana Poke. Em 29/11/2026 a consulta no Google Maps achou 5 lojas em Minas Gerais (Belo Horizonte, Uberlândia, Uberaba, Juiz de Fora e Poços de Caldas), também em grupo próprio; foram consultadas e não têm loja Mana Poke: Contagem, Betim, Montes Claros, Varginha, Pouso Alegre, Nova Lima, Divinópolis, Ipatinga, Governador Valadares, Sete Lagoas, Lavras, Itajubá, Patos de Minas, Barbacena, Araxá, Passos, Santa Luzia, Teófilo Otoni, Alfenas e Extrema. Ficha do Google aberta não prova faturamento nem que a loja seguirá aberta: confirme com a operação. Endereços com número divergente entre fontes aparecem no arquivo <code>data/RELATORIO_QUALIDADE.md</code>.</p>
     <h3>Concorrentes</h3>
     <p>Mapa e contagens usam CNPJs ativos da Receita Federal (base de 11/10/2026) de restaurante, lanchonete ou açaí cujo <b>nome fantasia</b> indica poke, saudável/fit, açaí ou japonês, a até 6 km de alguma loja (em SP, SC e MG, onde há loja). É uma aproximação: não aparece concorrente sem essas palavras no nome, nem quem ainda não tem CNPJ ativo, e endereço aproximado pode deslocar o ponto. Não entra na nota; é contexto.</p>
+    <h3>Relatório em PDF</h3>
+    <p>Três relatórios saem direto do site, em A4: do <b>ponto</b> (botão na aba Detalhe), da <b>cidade</b> (botão no cartão da cidade, com o ranking das candidatas que estão nela) e o <b>comparativo</b> de 2 ou 3 candidatas (aba Cenário). Em Ajustes, o botão do ranking gera o relatório de todas as candidatas. Na janela de impressão que abrir, escolha <b>Salvar como PDF</b> (e, se aparecerem, desmarque “Cabeçalhos e rodapés” e marque “Gráficos de fundo”). O relatório usa os mesmos números da tela, com fonte e data, e não traz faturamento nem fluxo de pessoas.</p>
     <h3>O que a nota não é</h3>
     <p><b>A cidade como um todo:</b> o detalhe de cada local compara o raio com a cidade inteira (Censo 2022, RAIS 2025 e CNPJ). O “índice da cidade” é a média simples de quatro posições entre as cidades do app (população, renda, empregos e restaurantes por 10 mil moradores); serve para comparar cidades e não entra na nota do ponto.</p>
     <p><b>Bairro de um ponto:</b> o app descobre o bairro pelos endereços mais próximos: o bairro escrito pelas empresas ativas no CNPJ (Receita Federal, base de 11/10/2026) e, ao lado, o distrito/localidade dos CEPs (IBGE, CNEFE/Censo 2022). É uma referência aproximada, em quadras de uns 280 m. Nomes populares de empreendimento ou de região podem não ser bairro oficial.</p>
     <p><b>Potencial de consumo:</b> renda média do responsável × responsáveis com renda declarada (IBGE, Censo 2022), em R$ por mês. É uma medida de poder de compra, não de gasto: não usa a POF e não prevê faturamento. Nos bairros, o valor vem da grade de 500 m e é estimativa.</p>
     <p>É um índice de 0 a 100 do potencial de demanda e da cobertura, com pesos ajustáveis. Não prevê faturamento. Aluguel por bairro e fluxo de pessoas não entram porque não há fonte gratuita confiável para o Brasil; a viabilidade do imóvel é uma nota que você informa.</p>
-    <h3>Privacidade</h3><p>Tudo roda no seu navegador. Suas candidatas ficam salvas só neste navegador (ou no arquivo que você exportar). Os mapas de fundo são baixados do OpenStreetMap, CARTO ou Esri.</p>`;
+    <h3>Privacidade</h3><p>Tudo roda no seu navegador. Suas candidatas ficam salvas só neste navegador (ou no arquivo que você exportar). Os mapas de fundo são baixados do OpenStreetMap ou Esri.</p>`;
 
   // ---------- busca offline ----------
   const mun = D.ruas_index.municipios.slice().sort((a, b) => a.mun.localeCompare(b.mun, 'pt-BR'));
@@ -728,7 +740,7 @@
   function cidadeResumo(lat, lng) {
     const m = cidadeDe(lat, lng); if (!m) return '';
     const lj = lojasNaCidade(m);
-    return `<div class="bairro-pin"><b>Cidade:</b> ${esc(m.nome)} · ${fmt(m.pop)} moradores · ${m.rkPop}ª em população entre ${MUN.n} cidades<br><span class="mut">Potencial de consumo ${reais(m.consumo)} por mês · renda média R$ ${fmt(m.renda)} · ${fmt(m.empregos)} empregos formais · ${lj.length ? lj.length + ' loja(s) Mana Poke' : 'sem loja Mana Poke avaliada'}</span></div>`;
+    return `<div class="bairro-pin"><b>Cidade:</b> ${esc(m.nome)} · ${fmt(m.pop)} moradores · ${m.rkPop}ª em população entre ${fmt(MUN.n)} cidades<br><span class="mut">Potencial de consumo ${reais(m.consumo)} por mês · renda média R$ ${fmt(m.renda)} · ${fmt(m.empregos)} empregos formais · ${lj.length ? lj.length + ' loja(s) Mana Poke' : 'sem loja Mana Poke avaliada'}</span></div>`;
   }
   function atualizarForm() {
     const f = $('#formNova'); f.hidden = !S.nova; if (!S.nova) return;
@@ -806,16 +818,22 @@
     if (d.cfg && d.cfg.pesos) Object.keys(DM.PESOS_PADRAO).forEach((k) => { const v = +d.cfg.pesos[k]; if (isFinite(v) && v >= 0 && v <= 100) S.cfg.pesos[k] = v; });
     S.sel = null; salvar(); aplicarCfgNaTela(); atualizarTudo(); toast('Importação concluída.');
   }
-  function imprimir() {
-    const rs = radii(); const c = S.cand.find((x) => x.id === S.sel);
-    const linhas = ordenar(S.cand).map((x) => `<tr><td>${S.cand.indexOf(x) + 1}. ${esc(x.nome)}${x.precisao !== 'pino_manual' && x.precisao !== 'coordenada' ? ' (ponto aproximado)' : ''}</td>${rs.map((R) => { const a = analisar(x, R); return `<td>${fmt(a.n.nota)}${a.n.parcial ? '*' : ''}</td><td>${fmt(a.r.pct_nova)}%</td><td>${fmt(a.agg.pop)}</td><td>${a.agg.renda_media_resp == null ? '—' : fmt(a.agg.renda_media_resp)}</td><td>${fmt(a.agg.empregos)}</td>`; }).join('')}</tr>`).join('');
-    $('#relatorio').innerHTML = `<h1><img src="assets/logo-mana-poke.png" alt="Mana Poke" style="height:48px;vertical-align:middle;margin-right:10px">Relatório de expansão</h1><p>Gerado em ${new Date().toLocaleDateString('pt-BR')}. Lojas avaliadas: ${F.lojas.length} de ${F.total}${S.cfg.shopping ? '' : ' (lojas de shopping excluídas)'}${F.naoAvaliadas.length ? '; cobertura parcial: ' + F.naoAvaliadas.map((l) => esc(l.nome)).join(', ') + ' sem ponto no mapa' : ''}. Raio(s): ${rs.join(' e ')} km.</p>
-      <h2>Ranking das candidatas</h2><table><thead><tr><th>Candidata</th>${rs.map((R) => `<th>Nota ${R} km</th><th>% nova</th><th>Moradores</th><th>Renda (R$)</th><th>Empregos</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table>
-      <p>* nota parcial: falta algum componente (por exemplo, a viabilidade do imóvel). Pontos marcados como aproximados devem ser confirmados no local.</p>
-      ${c ? `<h2>Detalhe: ${esc(c.nome)}</h2>${rs.map((R) => { const a = analisar(c, R); return `<section><h3>${R} km — nota ${fmt(a.n.nota)}</h3><ul>${a.n.componentes.map((k) => `<li>${esc(k.rotulo)} (peso ${k.peso}): ${k.disponivel ? fmt(k.valor) + ' de 100' : 'indisponível'} — fonte: ${esc(k.fonte)}</li>`).join('')}</ul><p>Área nova ${fmt(a.r.area_nova_km2, 1)} km² (${fmt(a.r.pct_nova)}%); já coberta ${fmt(a.r.area_coberta_km2, 1)} km². Lojas dentro do raio: ${a.r.lojas_dentro.map((x) => esc(x.nome) + ' (' + fmt(x.d, 1) + ' km)').join('; ') || 'nenhuma'}.</p></section>`; }).join('')}` : ''}
-      <h2>Fontes e limites</h2><p>Moradores, domicílios e renda: IBGE, Censo 2022. Empregos: RAIS (MTE). Restaurantes e academias: CNPJ (Receita Federal, ativos). Lojas: levantamento de 19/11/2026 conferido no Google Maps (SC em 20/11/2026 e MG em 29/11/2026), geocodificado no CNEFE do IBGE; ficha aberta não prova que a loja segue operando. A nota mede potencial de demanda e cobertura, não prevê faturamento. Distâncias em linha reta.</p>`;
-    window.print();
+  // ---------- relatórios em PDF (src/relatorio.js) ----------
+  const centroCidade = (m) => { const idx = D.ruas_index && D.ruas_index.municipios.find((x) => x.cd === m.cd); return idx ? [idx.lat, idx.lng] : null; };
+  function relatorio() {
+    return window.MPRelatorio.criar({ G, fmt, esc, norm, badge, veredito, reais, mil, S, radii, F: () => F, analisar, concPerto, CONC, MUN, ROT_P,
+      bairroDe, bairroLinha, cidadeDe, lojasNaCidade, lojasVizinhas, bairrosDaCidade, textoPerto, textoIndicadores, textoSuperior, blocoRaio, blocoCidade, blocoCenario, dadosCenario, avisos, ordenar, txtStatus, centroCidade });
   }
+  function gerarPdf(montar, nomeArquivo) {
+    if (!window.MPRelatorio) { toast('O módulo de relatório não carregou. Recarregue a página.'); return; }
+    toast('Montando o relatório… na janela que abrir, escolha "Salvar como PDF".');
+    try { window.MPRelatorio.imprimir(montar(relatorio()), 'Mana Poke - ' + nomeArquivo + ' - ' + new Date().toISOString().slice(0, 10)); } catch (e) { toast('Não consegui montar o relatório: ' + e.message); }
+  }
+  const arq = (t) => norm(t).replace(/ /g, '-').slice(0, 40);
+  const pdfPonto = (p) => gerarPdf((r) => r.ponto(p), 'ponto ' + arq(p.nome));
+  const pdfCidade = (m) => gerarPdf((r) => r.cidade(m), 'cidade ' + arq(m.nome));
+  const pdfComparativo = (cs) => gerarPdf((r) => r.comparativo(cs), 'comparativo ' + cs.map((x) => arq(x.nome).slice(0, 14)).join(' x '));
+  const pdfRanking = () => gerarPdf((r) => r.ranking(), 'ranking de candidatas');
 
   // ---------- coordenação ----------
   function atualizarTudo() { filtrar(); renderTopo(); renderLojasMapa(); renderConc(); renderTabela(); renderCandMapa(); renderSelMapa(); if (S.aba === 'det') renderDetalhe(); if (S.aba === 'cen') renderCenario(); if (S.aba === 'lojas') renderListaLojas(); if (S.aba === 'cid') renderCidades(); }
@@ -875,7 +893,7 @@
       const mk = e.target.closest('.lojaMarcar'); if (mk) iniciarModo({ tipo: 'loja', id: mk.dataset.id }, 'Clique no mapa onde fica esta loja.');
     });
     $('#btnPesosPadrao').onclick = () => { S.cfg.pesos = Object.assign({}, DM.PESOS_PADRAO); cache.clear(); renderPesos(); refrescarPesos(); };
-    $('#btnExpCsv').onclick = exportarCsv; $('#btnExpGeo').onclick = exportarGeo; $('#btnExpJson').onclick = exportarJson; $('#btnImprimir').onclick = imprimir;
+    $('#btnExpCsv').onclick = exportarCsv; $('#btnExpGeo').onclick = exportarGeo; $('#btnExpJson').onclick = exportarJson; $('#btnImprimir').onclick = pdfRanking;
     $('#btnImpJson').onclick = () => $('#fileImp').click();
     $('#fileImp').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importarJson(String(r.result)); r.readAsText(f); e.target.value = ''; };
     $('#btnLimpar').onclick = () => { if (confirm('Apagar candidatas, ajustes e pesos salvos neste navegador?')) { try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ } S.cfg = PADRAO(); S.cand = []; S.ajLojas = {}; S.ignorar = []; S.cen = []; S.sel = null; aplicarCfgNaTela(); atualizarTudo(); toast('Dados apagados.'); } };
@@ -888,6 +906,7 @@
     S.cand = Array.isArray(salvo.cand) ? salvo.cand.filter((c) => c && brasilOk(+c.lat, +c.lng)) : [];
     if (!salvo.semV2) { S.cand = S.cand.filter((c) => !(c.origem === 'v7' && c.imovel == null && !c.obs && !c.aluguel && c.precisao === 'area_aproximada')); S.cen = S.cen.filter((id) => S.cand.some((c) => c.id === id)); } S.ajLojas = salvo.ajLojas || {}; S.ignorar = salvo.ignorar || []; S.cen = salvo.cen || [];
   } else S.cand = [];
+  if (S.cfg.base === 'carto') S.cfg.base = 'esri'; // configuração salva antes da troca do fundo
   trocarBase(bases[S.cfg.base] ? S.cfg.base : 'osm');
   ligar(); aplicarCfgNaTela(); filtrar(); renderTopo(); renderLojasMapa(); renderConc(); renderTabela(); renderCandMapa(); renderDemanda(); atualizarForm(); atualizarLegenda();
   setTimeout(() => map.invalidateSize(), 200);

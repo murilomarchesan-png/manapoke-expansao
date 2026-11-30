@@ -129,13 +129,52 @@ b.grande{font-size:26px;line-height:1.1}.verde{color:var(--verde)}
   .aviso-topo{margin-left:0;width:100%}
   .rolagem{max-height:none}
 }
+/* relatório em PDF (A4): montado em #relatorio por src/relatorio.js; aparece só ao imprimir / salvar como PDF */
+@page{size:A4;margin:12mm 12mm 17mm;
+  @bottom-left{content:"Mana Poke · Expansão · dados públicos (IBGE, RAIS, CNPJ, OpenStreetMap) · a nota não prevê faturamento";font:7.5pt system-ui,sans-serif;color:#666}
+  @bottom-right{content:counter(page) " / " counter(pages);font:7.5pt system-ui,sans-serif;color:#666}}
 @media print{
-  body{display:block;background:#fff;color:#000}
+  :root{--bg:#fff;--card:#fff;--tx:#111;--mut:#566;--linha:#cfd6d1;--verde:#14724f;--verde2:#e3f2ea;--az:#2a6fb0;--lar:#d9822b;--verm:#b83a2e;--roxo:#6a3fb5;--sombra:none;color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{height:auto;display:block;background:#fff;color:#111}
+  body{font:9.5pt/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #topo,#app,#toast{display:none!important}
-  #relatorio{display:block!important;padding:0 8mm;font-size:11px}
-  #relatorio h1{font-size:18px;margin:0 0 4px}#relatorio h2{font-size:14px;margin:12px 0 4px;page-break-after:avoid}
-  #relatorio table{font-size:10.5px}#relatorio section{page-break-inside:avoid}
-  .nota{color:#000!important;background:none!important;border:1px solid #000}
+  #relatorio{display:block!important}
+  .rp.rp-capa{break-after:page;page-break-after:always}
+  .rp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid var(--verde);padding-bottom:5px;margin-bottom:9px}
+  .rp-cab img{height:34px;width:auto}.rp-cab div{text-align:right;line-height:1.25}.rp-cab b{display:block;font-size:10pt;color:var(--verde)}.rp-cab span{font-size:8pt;color:var(--mut)}
+  .rp h1{font-size:21pt;line-height:1.15;margin:2px 0 3px}.rp h2{font-size:14pt;margin:4px 0 7px;break-after:avoid}.rp h3{font-size:11pt;margin:0 0 5px;break-after:avoid}.rp h4{break-after:avoid}
+  .rp-sub{margin:0 0 8px;color:var(--mut);font-size:9.5pt}
+  .rp .caixa{box-shadow:none;border:1px solid var(--linha);border-radius:6px;padding:7px 9px;margin:0 0 8px;break-inside:avoid;background:#fff}
+  .rp .caixa.rp-fontes{break-inside:auto}
+  .rp .rp-fontes{padding:5px 8px}.rp .rp-fontes p{font-size:7.8pt;line-height:1.3;margin:2px 0}.rp .rp-fontes h3{font-size:10pt;margin-bottom:2px}
+  .rp .rp-resp{background:var(--verde2);border-color:var(--verde)}.rp-resp ul{margin:2px 0 4px;padding-left:16px}.rp-resp li{margin:3px 0}
+  .rp table{font-size:8.6pt;margin:2px 0 6px}.rp tr{break-inside:avoid}.rp thead{display:table-header-group}.rp table.lado,.rp table.resumo-r{break-inside:avoid}
+  .rp .caixa:has(table.comps),.rp .caixa:has(table.rank){break-inside:auto}
+  .rp table.rank th:first-child,.rp table.rank td:first-child{width:25%}
+  .rp table.comps{table-layout:fixed}.rp table.comps th{font-size:7.2pt;line-height:1.2;padding:3px 2px;overflow-wrap:anywhere;hyphens:auto}.rp table.comps td{padding:3px 2px}.rp table.cmp.comps th:nth-child(n+2),.rp table.cmp.comps td:nth-child(n+2){white-space:normal}.rp table.comps th:first-child{width:17%}.rp table.comps th:nth-child(2){width:9%}.rp th{position:static;background:#f1f4f2}.rp th,.rp td{padding:3px 5px}
+  .rp table.lado th[scope=row]{text-align:left;font-weight:600;background:#f7f9f8;width:26%}.rp table.lado td{text-align:right}.rp table.lado thead th{text-align:left}
+  .rp table.lado td.top{background:var(--verde2);font-weight:700}
+  .rp table.comps th,.rp table.comps td{text-align:center}.rp table.comps th:first-child,.rp table.comps td:first-child{text-align:left}
+  .rp .pinx{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:50%;color:#fff;text-align:center;font-size:8pt;font-weight:700}
+  .rp .kpi{grid-template-columns:repeat(4,1fr);gap:6px;margin:5px 0}.rp .kpi div{background:#f4f7f5;border:1px solid var(--linha);padding:6px 8px}.rp .kpi b{font-size:13pt}.rp .kpi span{font-size:8.2pt}
+  .rp .comp{margin:4px 0}.rp .barra{height:7px}
+  .rp .duas{font-size:9pt}.rp .dupla b.grande,.rp b.grande{font-size:17pt}
+  .rp .alerta{font-size:8.8pt;padding:5px 8px;margin:4px 0;break-inside:avoid}
+  .rp .cidade-lista{grid-template-columns:1fr 1fr 1fr}.rp .cidade-lista b{font-size:14pt}
+  .rp .indic p,.rp p.peq{font-size:8.8pt;margin:3px 0}
+  .rp .peq{font-size:8.5pt}
+  .rp .nota{border:0}
+  .rp .perto{font-size:8pt}
+  .rmapa{position:relative;width:100%;height:0;overflow:hidden;border:1px solid #b9c2bc;border-radius:5px;background:#eef1ee;break-inside:avoid}
+  .rmapa img{position:absolute;display:block;max-width:none}
+  .rmapa svg{position:absolute;left:0;top:0;width:100%;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .rp-leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:8pt;margin:4px 0 8px;color:#333}
+  .rp-leg span{display:inline-flex;align-items:center}
+  .rp-leg i{display:inline-block;margin-right:4px;flex:none}
+  .rp-leg i.bola{width:9px;height:9px;border-radius:50%}
+  .rp-leg i.anel{width:14px;height:9px;border:2px solid;border-radius:50%}
+  .rp-leg i.bairro{width:7px;height:7px;transform:rotate(45deg);border:1.5px solid #7a8089;background:#fff!important;margin:0 6px 0 2px}
 }
 
 .item.cand{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--linha);cursor:pointer}

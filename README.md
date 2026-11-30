@@ -25,7 +25,8 @@ Página estática, sem servidor e sem cadastro. Todos os dados são públicos (I
 | **Nota** | Aba **Detalhe**: cada componente com valor, fonte e percentil. Pesos ajustáveis na aba **Ajustes**. |
 | **Cenário** | Marque 2 ou 3 candidatas na coluna "Cen.": área nova do conjunto e canibalização entre elas. |
 | **Camada de demanda** | Ajustes: moradores, renda, empregos, academias ou restaurantes por km². |
-| **Exportar** | JSON (completo, para o sócio importar), CSV para Excel, GeoJSON e relatório para imprimir. |
+| **Exportar** | JSON (completo, para o sócio importar), CSV para Excel e GeoJSON. |
+| **Relatório em PDF** | Botões no Detalhe (relatório do ponto), no cartão de cada cidade (relatório da cidade, com o ranking das candidatas dela), no Cenário (comparativo de 2 ou 3 candidatas) e em Ajustes (ranking de todas). Gera uma página A4 com mapa e a janela de impressão do navegador salva em PDF; desenho em `docs/relatorio-pdf.md`. |
 
 Suas candidatas e ajustes ficam salvos só no navegador. Use **Exportar tudo (JSON)** para levar a outro computador ou compartilhar com o sócio.
 
@@ -52,7 +53,7 @@ Suas candidatas e ajustes ficam salvos só no navegador. Use **Exportar tudo (JS
 | Emprego formal por setor e salário médio (só informação) | RAIS 2025 (Ministério do Trabalho): vínculos por divisão do CNAE e remuneração média ponderada, inclui administração pública |
 | Hospedagem (só informação) | Ministério do Turismo, CADASTUR, meios de hospedagem em operação, 2º trimestre de 2026; cadastro regulado, é um piso e não o total |
 | Bairro de cada ponto e busca por bairro | Receita Federal, CNPJ (bairro das empresas ativas, base de 11/10/2026), e distrito/localidade dos CEPs (IBGE, CNEFE) |
-| Fundo do mapa | OpenStreetMap, CARTO ou Esri |
+| Fundo do mapa | OpenStreetMap ou Esri (o CARTO foi retirado em 30/11/2026: passou a exigir chave de API) |
 
 A grade de demanda tem células de 500 m e cobre os **estados de São Paulo (645 municípios), Santa Catarina (295) e Minas Gerais (853), inteiros**. Fora deles o app avisa e não calcula nota de demanda.
 
