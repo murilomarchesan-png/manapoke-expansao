@@ -26,7 +26,7 @@ Página estática, sem servidor e sem cadastro. Todos os dados são públicos (I
 | **Cenário** | Marque 2 ou 3 candidatas na coluna "Cen.": área nova do conjunto e canibalização entre elas. |
 | **Camada de demanda** | Ajustes: moradores, renda, empregos, academias ou restaurantes por km². |
 | **Exportar** | JSON (completo, para o sócio importar), CSV para Excel e GeoJSON. |
-| **Relatório em PDF** | Botões no Detalhe (relatório do ponto), no cartão de cada cidade (relatório da cidade, com o ranking das candidatas dela), no Cenário (comparativo de 2 ou 3 candidatas) e em Ajustes (ranking de todas). Gera uma página A4 com mapa e a janela de impressão do navegador salva em PDF; desenho em `docs/relatorio-pdf.md`. |
+| **Relatório em PDF** | Botões no Detalhe (relatório do ponto), no cartão de cada cidade (relatório da cidade, com o ranking das candidatas dela), no Cenário (comparativo de 2 ou 3 candidatas) e em Ajustes (ranking de todas). Gera um relatório A4 visual (anéis de nota, gráficos de barras, mapa de calor da presença de pessoas, melhores localidades) e a janela de impressão do navegador salva em PDF; desenho em `docs/relatorio-pdf.md`. |
 
 Suas candidatas e ajustes ficam salvos só no navegador. Use **Exportar tudo (JSON)** para levar a outro computador ou compartilhar com o sócio.
 

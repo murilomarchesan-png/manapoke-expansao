@@ -22,8 +22,8 @@ test('enquadrar: todos os pontos cabem com margem e o zoom é o maior possível'
   const w = 720, h = 420, pad = 30;
   const { z, ox, oy } = R.enquadrar(pts, w, h, { pad });
   for (const p of pts) { const [x, y] = R.mercator(p[0], p[1], z); assert.ok(x - ox >= pad - 1 && x - ox <= w - pad + 1 && y - oy >= pad - 1 && y - oy <= h - pad + 1, 'ponto dentro do quadro'); }
-  const maior = R.enquadrar(pts, w, h, { pad, zMax: z + 1 });
-  assert.equal(maior.z, z, 'um zoom a mais já não caberia');
+  const maior = R.enquadrar(pts, w, h, { pad, zMax: z + 0.25 });
+  assert.equal(maior.z, z, 'um passo de zoom (0,25) a mais já não caberia');
   // limita ao zoom máximo pedido (ponto único)
   assert.equal(R.enquadrar([[-23.55, -46.63]], w, h, { zMax: 14 }).z, 14);
 });
@@ -58,4 +58,24 @@ test('legenda monta chips e anéis', () => {
   const l = R.legenda([['#14724f', 'loja Mana Poke'], ['#2a6fb0', 'raio de 5 km', 'anel']]);
   assert.match(l, /class="bola" style="background:#14724f"/);
   assert.match(l, /class="anel" style="border-color:#2a6fb0"/);
+});
+
+test('mapa estático: células de calor viram retângulos e o marcador numerado (polo) aparece', () => {
+  const lista = [[-23.56, -46.64, -23.555, -46.635, 10, 0], [-23.555, -46.635, -23.55, -46.63, 90, 4]];
+  const html = R.mapaEstatico({ G, esc: G.esc, w: 720, h: 420, zMax: 15, celulas: { lista, rampa: ['#eee', '#ddd', '#ccc', '#bbb', '#aaa'], op: 0.5 },
+    circulos: [{ c: [-23.555, -46.635], r: 1, cor: '#000' }], pontos: [{ p: [-23.555, -46.635], tipo: 'polo', num: 3, cor: '#b3420f' }] });
+  assert.equal((html.match(/<rect /g) || []).length >= 3, true, 'duas células + o fundo da escala');
+  assert.match(html, /fill="#aaa" fill-opacity="0.5"/);
+  assert.match(html, />3<\/text>/);
+});
+
+test('zoom fracionário: o círculo ocupa melhor o quadro e os quadros continuam cobrindo a janela', () => {
+  const circ = require('../src/geo.js').circleRing([-23.55, -46.63], 5, 48).map((q) => [q[1], q[0]]);
+  const e = R.enquadrar(circ, 720, 540, { pad: 30, zMax: 16 });
+  assert.ok(e.z % 0.25 === 0 && e.z >= 12);
+  const html = R.mapaEstatico({ G, esc: G.esc, w: 720, h: 540, circulos: [{ c: [-23.55, -46.63], r: 5, cor: '#000' }], pontos: [] });
+  const q = [...html.matchAll(/style="left:(-?[\d.]+)%;top:(-?[\d.]+)%;width:([\d.]+)%;height:([\d.]+)%"/g)];
+  assert.ok(q.length >= 4);
+  assert.ok(Math.min(...q.map((x) => +x[1])) <= 0 && Math.max(...q.map((x) => +x[1] + +x[3])) >= 100);
+  assert.ok(Math.min(...q.map((x) => +x[2])) <= 0 && Math.max(...q.map((x) => +x[2] + +x[4])) >= 100);
 });

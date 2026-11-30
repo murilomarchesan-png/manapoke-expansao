@@ -19,3 +19,15 @@ Quem avalia um ponto ou uma cidade precisa levar a conclusão para uma reunião 
 ## Limites
 - O navegador decide o nome do arquivo e o cabeçalho/rodapé de impressão: o relatório orienta a desmarcar "Cabeçalhos e rodapés" e marcar "Gráficos de fundo".
 - O fundo do mapa depende da internet no momento de gerar.
+
+## Versão visual (30/11/2026, tarde)
+O primeiro formato tinha muito texto. Os quatro relatórios agora são mais gráficos e curtos (cidade 3 páginas, ponto 7, comparativo 5 com 2 raios, ranking 6):
+- **Anéis de nota** (0 a 100, cor por faixa: verde 60+, amarelo 40 a 59, vermelho abaixo) no topo de cada relatório, com o veredito em uma palavra.
+- **Cartões de números e barras** no lugar de tabelas longas; o melhor valor de cada medida vem em negrito com fundo verde. A tabela de fatores da nota vira mapa de calor (verde, amarelo, vermelho).
+- **Mapa de calor da presença de pessoas** por quadra de 500 m (moradores + 0,5 × empregos formais, em cinco faixas) sob os círculos de 3 e 5 km. É um **indicador estimado a partir do Censo e da RAIS**, não uma contagem de passantes.
+- **Melhores localidades** (relatório da cidade): ranking dos bairros pela mesma nota do ponto, avaliada no centro de cada bairro, com mapa numerado.
+- **Pontos fortes, pontos de atenção e recomendação** em frases curtas, geradas por regra a partir dos fatores da nota (≥ 70 forte, ≤ 40 fraco), do percentual de área nova, de concorrentes de poke e dos avisos de precisão e cobertura.
+- Zoom fracionário (passos de 0,25) no mapa, para o círculo ocupar o quadro; os quadros do OSM são ampliados no navegador.
+
+### O que não existe em dado público
+Fluxo de carros, trânsito e movimento por horário **não têm fonte pública nacional** (rodovias têm contagem oficial só em trechos, ruas não). O relatório não inventa: mostra a presença de pessoas estimada acima e diz o que ela é. Fluxo real por horário só viria de fonte paga de terceiros (Google Maps/Apify), com custo e termos próprios, e ficaria fora do repositório público; isso é decisão do Murilo.

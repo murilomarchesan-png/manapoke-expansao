@@ -112,6 +112,13 @@
     const rank = (campo) => { const v = [...by.values()].filter((o) => o[campo] != null).sort((a, b) => b[campo] - a[campo]); const mp = new Map(); v.forEach((o, i) => mp.set(o.cd, i + 1)); return { mp, n: v.length }; };
     return { by, f: D.indicadores.fontes, setores: D.indicadores.setores, rk: { cresc_aa: rank('cresc_aa'), pibpc: rank('pibpc'), salario: rank('salario') } };
   })() : null;
+  /** Indicadores da cidade em forma de dado (para os gráficos do relatório). */
+  function indicadoresDe(m) {
+    const o = IND && IND.by.get(m.cd); if (!o) return null;
+    const r = (k) => (o[k] != null && IND.rk[k].mp.get(o.cd) ? { pos: IND.rk[k].mp.get(o.cd), n: IND.rk[k].n } : null);
+    return { o, setores: IND.setores, rk: { cresc_aa: r('cresc_aa'), pibpc: r('pibpc'), salario: r('salario') } };
+  }
+  const superiorDe = (m) => (ES ? ES.by.get(m.cd) || null : null);
   function textoIndicadores(m) {
     if (!IND) return '';
     const o = IND.by.get(m.cd); if (!o) return '';
@@ -822,7 +829,7 @@
   const centroCidade = (m) => { const idx = D.ruas_index && D.ruas_index.municipios.find((x) => x.cd === m.cd); return idx ? [idx.lat, idx.lng] : null; };
   function relatorio() {
     return window.MPRelatorio.criar({ G, fmt, esc, norm, badge, veredito, reais, mil, S, radii, F: () => F, analisar, concPerto, CONC, MUN, ROT_P,
-      bairroDe, bairroLinha, cidadeDe, lojasNaCidade, lojasVizinhas, bairrosDaCidade, textoPerto, textoIndicadores, textoSuperior, blocoRaio, blocoCidade, blocoCenario, dadosCenario, avisos, ordenar, txtStatus, centroCidade });
+      bairroDe, bairroLinha, cidadeDe, lojasNaCidade, lojasVizinhas, bairrosDaCidade, textoPerto, textoIndicadores, textoSuperior, indicadoresDe, superiorDe, grid: D.demanda_grid, agregar: (la, ln, R) => dem.agregar(la, ln, R), blocoRaio, blocoCidade, blocoCenario, dadosCenario, avisos, ordenar, txtStatus, centroCidade });
   }
   function gerarPdf(montar, nomeArquivo) {
     if (!window.MPRelatorio) { toast('O módulo de relatório não carregou. Recarregue a página.'); return; }
