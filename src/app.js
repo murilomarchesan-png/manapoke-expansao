@@ -115,7 +115,7 @@
   function textoIndicadores(m) {
     if (!IND) return '';
     const o = IND.by.get(m.cd); if (!o) return '';
-    const rk = (k) => (o[k] != null && IND.rk[k].mp.get(o.cd) ? ` <span class="mut">(${IND.rk[k].mp.get(o.cd)}º de ${fmt(IND.rk[k].n)})</span>` : '');
+    const rk = (k) => (o[k] != null && IND.rk[k].mp.get(o.cd) ? ` <span class="mut">· ${IND.rk[k].mp.get(o.cd)}º de ${fmt(IND.rk[k].n)}</span>` : '');
     const sinal = (x) => (x >= 0 ? '+' : '−') + fmt(Math.abs(x), 1) + '%';
     const cresc = o.cresc == null ? '<span class="mut">sem Censo 2010 (município criado depois)</span>' : `${fmt(o.pop2010)} → ${fmt(m.pop)} moradores, <b>${sinal(o.cresc)}</b> entre 2010 e 2022 (${sinal(o.cresc_aa)} ao ano)${rk('cresc_aa')}`;
     const pib = o.pib2022 == null ? '<span class="mut">sem dado</span>' : `${reais(o.pib2022 * 1000)} em 2022, <b>R$ ${fmt(o.pibpc)}</b> por morador${rk('pibpc')}`;
