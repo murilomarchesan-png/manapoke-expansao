@@ -104,6 +104,30 @@
     return `<p class="peq"><b>Ensino superior presencial:</b> ${fmt(e.matriculas)} matrículas${pct == null ? '' : ` (${fmt(pct, pct < 10 ? 1 : 0)}% do número de moradores)`} · ${e.pct_publica}% em faculdade pública · ${e.pct_noturno}% no período noturno · ${e.pct_18_24}% com 18 a 24 anos · maiores: ${e.maiores.map((x) => esc(x[0]) + ' ' + fmt(x[1])).join(', ')}.
       <span class="mut">Fonte: INEP, Censo da Educação Superior 2024, só graduação presencial, no município onde o curso é ofertado. Não entra na nota e não diz onde o aluno mora: parte pode vir de outras cidades, principalmente à noite.</span></p>`;
   }
+  // crescimento 2010-2022, PIB 2022, emprego formal por setor e salário médio (RAIS), hospedagem (CADASTUR): só informação, fora da nota
+  const IND = D.indicadores && MUN ? (() => {
+    const cols = D.indicadores.colunas; const by = new Map();
+    D.indicadores.linhas.forEach((r) => { const o = {}; cols.forEach((c, i) => (o[c] = r[i])); by.set(o.cd, o); });
+    for (const m of MUN.rows) { const o = by.get(m.cd); if (!o) continue; o.cresc = o.pop2010 ? (m.pop / o.pop2010 - 1) * 100 : null; o.cresc_aa = o.pop2010 ? (Math.pow(m.pop / o.pop2010, 1 / 12) - 1) * 100 : null; o.pibpc = o.pib2022 != null && m.pop ? (o.pib2022 * 1000) / m.pop : null; }
+    const rank = (campo) => { const v = [...by.values()].filter((o) => o[campo] != null).sort((a, b) => b[campo] - a[campo]); const mp = new Map(); v.forEach((o, i) => mp.set(o.cd, i + 1)); return { mp, n: v.length }; };
+    return { by, f: D.indicadores.fontes, setores: D.indicadores.setores, rk: { cresc_aa: rank('cresc_aa'), pibpc: rank('pibpc'), salario: rank('salario') } };
+  })() : null;
+  function textoIndicadores(m) {
+    if (!IND) return '';
+    const o = IND.by.get(m.cd); if (!o) return '';
+    const rk = (k) => (o[k] != null && IND.rk[k].mp.get(o.cd) ? ` <span class="mut">(${IND.rk[k].mp.get(o.cd)}º de ${fmt(IND.rk[k].n)})</span>` : '');
+    const sinal = (x) => (x >= 0 ? '+' : '−') + fmt(Math.abs(x), 1) + '%';
+    const cresc = o.cresc == null ? '<span class="mut">sem Censo 2010 (município criado depois)</span>' : `${fmt(o.pop2010)} → ${fmt(m.pop)} moradores, <b>${sinal(o.cresc)}</b> entre 2010 e 2022 (${sinal(o.cresc_aa)} ao ano)${rk('cresc_aa')}`;
+    const pib = o.pib2022 == null ? '<span class="mut">sem dado</span>' : `${reais(o.pib2022 * 1000)} em 2022, <b>R$ ${fmt(o.pibpc)}</b> por morador${rk('pibpc')}`;
+    const topo = ['agro', 'ind', 'constr', 'com', 'transp', 'aloj', 'esc', 'pub', 'edu', 'saude'].map((k) => [k, o[k]]).filter((x) => x[1] != null && x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => `${IND.setores[x[0]]} ${x[1]}%`).join(', ');
+    const emp = o.vinculos == null ? '<span class="mut">sem dado</span>' : `${fmt(o.vinculos)} vínculos formais, salário médio <b>R$ ${fmt(o.salario)}</b>${rk('salario')} · maiores setores: ${topo}`;
+    const hosp = o.hosp ? `${fmt(o.hosp)} meio${o.hosp > 1 ? 's' : ''} de hospedagem cadastrado${o.hosp > 1 ? 's' : ''}, ${fmt(o.uh)} quartos e ${fmt(o.leitos)} leitos` : '<span class="mut">nenhum meio de hospedagem cadastrado no CADASTUR (pode haver hotel ou pousada sem cadastro)</span>';
+    return `<div class="indic"><p class="peq"><b>Crescimento:</b> ${cresc}</p>
+      <p class="peq"><b>PIB:</b> ${pib}</p>
+      <p class="peq"><b>Emprego formal (RAIS 2025):</b> ${emp}</p>
+      <p class="peq"><b>Turismo (CADASTUR, 2º tri 2026):</b> ${hosp}</p>
+      <p class="mut peq">Só informação, não entram na nota. Fontes: IBGE (Censo 2010 e 2022; PIB dos Municípios 2022, dividido pelos moradores do Censo 2022), RAIS 2025 (inclui administração pública; o salário é a média dos vínculos) e Ministério do Turismo (CADASTUR: cadastro regulado, é um piso, não o total).</p></div>`;
+  }
   const cidadeDe = (lat, lng) => { const b = bairroDe(lat, lng); return b && MUN ? MUN.by.get(norm(b.mun)) || null : null; };
   // municípios de SC e MG levam o sufixo no nome (há nomes repetidos entre estados); a loja só traz a cidade
   const cidKey = (l) => norm(l.cidade + (l.grupo === 'sc' ? ' (SC)' : l.grupo === 'mg' ? ' (MG)' : ''));
@@ -411,6 +435,7 @@
       ${lin('Moradores por km² (área urbana)', fmt(agg.densidade_km2), fmt(m.dens))}
       </tbody></table>
       <p class="mut peq">O raio pode pegar bairros de cidades vizinhas, por isso a coluna da esquerda nem sempre cabe dentro da coluna da direita. Fonte: Censo 2022, RAIS 2025 e CNPJ (ativos em 11/10/2026).</p>
+      ${textoIndicadores(m)}
       ${textoSuperior(m)}
       <div class="cidade-lista">
         <div><b>${m.rkPop}º</b> em população <span class="mut">entre ${MUN.n} cidades</span></div>
@@ -529,6 +554,7 @@
       : '<p class="mut peq">A base de endereços só distingue um bairro ou localidade nesta cidade; não dá para listar os principais bairros sem inventar.</p>';
     return `<div class="kpi">${tl(reais(m.consumo), 'potencial de consumo por mês')}${tl(fmt(m.pop), 'moradores')}${tl(m.renda ? 'R$ ' + fmt(m.renda) : '—', 'renda média do responsável')}${tl(fmt(m.empregos), 'empregos formais')}${tl(fmt(m.restaurantes), 'restaurantes e lanchonetes')}${tl(fmt(m.academias), 'academias')}</div>
       <p class="mut peq">${m.rkCons || '—'}º em potencial de consumo, ${m.rkPop}º em moradores e ${m.rkRenda || '—'}º em renda entre ${MUN.n} cidades · ${fmt(m.dens)} moradores por km² urbano.</p>
+      ${textoIndicadores(m)}
       ${textoSuperior(m)}
       <h4>Principais bairros</h4>${tab}
       <p class="peq">${lj.length ? '<b>Lojas Mana Poke na lista:</b> ' + lj.map((l) => esc(l.nome)).join(', ') : (lojasVizinhas(m).length ? '<b>Sem loja dentro da cidade, mas há loja na região (a até 5 km de bairros daqui):</b> ' + lojasVizinhas(m).map((l) => esc(l.nome) + ' (' + esc(l.cidade) + ')').join(', ') : '<span class="mut">Nenhuma loja Mana Poke avaliada nesta cidade nem a até 5 km dos principais bairros.</span>')}</p>
@@ -615,7 +641,7 @@
     <h3>Como as distâncias e áreas são calculadas</h3>
     <p>Distância em linha reta (fórmula de Haversine), círculos geodésicos reais de 3 e 5 km (área teórica de 28,27 km² e 78,54 km²) e união/diferença de polígonos, de modo que a área de várias lojas sobrepostas é contada uma vez só. A conferência independente com PostGIS deu diferença de 0,2% na área de interseção.</p>
     <h3>Dados de demanda (grade de 500 m)</h3>
-    <ul><li>${esc(D.demanda_grid.fontes.moradores_domicilios_renda)}</li><li>${esc(D.demanda_grid.fontes.empregos)}</li><li>${esc(D.demanda_grid.fontes.restaurantes)}</li><li>${esc(D.demanda_grid.fontes.academias)}</li>${ES ? `<li>${esc(ES.fonte)} Aparece só no cartão da cidade, como informação; não entra na nota.</li>` : ''}</ul>
+    <ul><li>${esc(D.demanda_grid.fontes.moradores_domicilios_renda)}</li><li>${esc(D.demanda_grid.fontes.empregos)}</li><li>${esc(D.demanda_grid.fontes.restaurantes)}</li><li>${esc(D.demanda_grid.fontes.academias)}</li>${ES ? `<li>${esc(ES.fonte)} Aparece só no cartão da cidade, como informação; não entra na nota.</li>` : ''}${IND ? Object.values(IND.f).map((t) => `<li>${esc(t)} Aparece só no cartão da cidade, como informação; não entra na nota.</li>`).join('') : ''}</ul>
     <p>Validação contra o cálculo exato por interseção de setores, em 20 pontos e dois raios: erro mediano de 0,3% em moradores, 0,9% em empregos e 0,2% em renda (máximo de 11% em empregos de um ponto). Detalhes em <code>data/VALIDACAO_DEMANDA.md</code>.</p>
     <p>Cobertura dos dados de demanda: os estados de São Paulo (645 municípios), Santa Catarina (295) e Minas Gerais (853), inteiros. Fora deles o app avisa e não calcula nota de demanda.</p>
     <h3>Lojas</h3>

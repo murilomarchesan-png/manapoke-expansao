@@ -47,6 +47,10 @@ Suas candidatas e ajustes ficam salvos só no navegador. Use **Exportar tudo (JS
 | Endereços e coordenadas das lojas, ruas | IBGE, CNEFE (Censo 2022) e CEP |
 | Totais da cidade inteira | IBGE (Censo 2022: moradores, domicílios, renda, faixa etária, área), RAIS 2025 e CNPJ ativo (restaurantes e academias) |
 | Ensino superior presencial (só informação no cartão da cidade, fora da nota) | INEP, Censo da Educação Superior 2024: matrículas de graduação presencial no município do curso, % em faculdade pública, % noturno e maiores instituições (345 cidades de SP, SC e MG). Não diz onde o aluno mora |
+| Crescimento da população (só informação no cartão da cidade) | IBGE, Censo 2010 (SIDRA, tabela 202) contra o Censo 2022 |
+| PIB e PIB por morador (só informação) | IBGE, PIB dos Municípios 2022 (SIDRA, tabela 5938), dividido pelos moradores do Censo 2022 |
+| Emprego formal por setor e salário médio (só informação) | RAIS 2025 (Ministério do Trabalho): vínculos por divisão do CNAE e remuneração média ponderada, inclui administração pública |
+| Hospedagem (só informação) | Ministério do Turismo, CADASTUR, meios de hospedagem em operação, 2º trimestre de 2026; cadastro regulado, é um piso e não o total |
 | Bairro de cada ponto e busca por bairro | Receita Federal, CNPJ (bairro das empresas ativas, base de 11/10/2026), e distrito/localidade dos CEPs (IBGE, CNEFE) |
 | Fundo do mapa | OpenStreetMap, CARTO ou Esri |
 
