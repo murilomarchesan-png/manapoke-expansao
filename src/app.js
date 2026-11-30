@@ -94,6 +94,16 @@
     rows.forEach((r) => { const xs = [pCons(r.consumo), pRenda(r.renda), pEmp(r.empregos), pRest(r.rest10k)].filter((x) => x != null); r.indice = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; r.rkPop = rkPop.get(r.cd); r.rkRenda = rkRenda.get(r.cd); r.rkEmp = rkEmp.get(r.cd); r.rkCons = rkCons.get(r.cd); });
     return { rows, by: new Map(rows.map((r) => [r.key, r])), n: rows.length };
   })() : null;
+  // ensino superior presencial (INEP 2024) por município: só informação, não entra na nota (o dado não diz onde o aluno mora)
+  const ES = D.ensino_superior ? (() => { const cols = D.ensino_superior.colunas; const by = new Map(); D.ensino_superior.linhas.forEach((r) => { const o = {}; cols.forEach((c, i) => (o[c] = r[i])); by.set(o.cd, o); }); return { by, fonte: D.ensino_superior.fonte }; })() : null;
+  function textoSuperior(m) {
+    if (!ES) return '';
+    const e = ES.by.get(m.cd);
+    if (!e) return '<p class="peq"><b>Ensino superior presencial:</b> <span class="mut">nenhuma matrícula em curso de graduação presencial nesta cidade (INEP, Censo da Educação Superior 2024).</span></p>';
+    const pct = m.pop ? (100 * e.matriculas) / m.pop : null;
+    return `<p class="peq"><b>Ensino superior presencial:</b> ${fmt(e.matriculas)} matrículas${pct == null ? '' : ` (${fmt(pct, pct < 10 ? 1 : 0)}% do número de moradores)`} · ${e.pct_publica}% em faculdade pública · ${e.pct_noturno}% no período noturno · ${e.pct_18_24}% com 18 a 24 anos · maiores: ${e.maiores.map((x) => esc(x[0]) + ' ' + fmt(x[1])).join(', ')}.
+      <span class="mut">Fonte: INEP, Censo da Educação Superior 2024, só graduação presencial, no município onde o curso é ofertado. Não entra na nota e não diz onde o aluno mora: parte pode vir de outras cidades, principalmente à noite.</span></p>`;
+  }
   const cidadeDe = (lat, lng) => { const b = bairroDe(lat, lng); return b && MUN ? MUN.by.get(norm(b.mun)) || null : null; };
   // municípios de SC e MG levam o sufixo no nome (há nomes repetidos entre estados); a loja só traz a cidade
   const cidKey = (l) => norm(l.cidade + (l.grupo === 'sc' ? ' (SC)' : l.grupo === 'mg' ? ' (MG)' : ''));
@@ -401,6 +411,7 @@
       ${lin('Moradores por km² (área urbana)', fmt(agg.densidade_km2), fmt(m.dens))}
       </tbody></table>
       <p class="mut peq">O raio pode pegar bairros de cidades vizinhas, por isso a coluna da esquerda nem sempre cabe dentro da coluna da direita. Fonte: Censo 2022, RAIS 2025 e CNPJ (ativos em 11/10/2026).</p>
+      ${textoSuperior(m)}
       <div class="cidade-lista">
         <div><b>${m.rkPop}º</b> em população <span class="mut">entre ${MUN.n} cidades</span></div>
         <div><b>${m.rkRenda || '—'}º</b> em renda <span class="mut">do responsável</span></div>
@@ -518,6 +529,7 @@
       : '<p class="mut peq">A base de endereços só distingue um bairro ou localidade nesta cidade; não dá para listar os principais bairros sem inventar.</p>';
     return `<div class="kpi">${tl(reais(m.consumo), 'potencial de consumo por mês')}${tl(fmt(m.pop), 'moradores')}${tl(m.renda ? 'R$ ' + fmt(m.renda) : '—', 'renda média do responsável')}${tl(fmt(m.empregos), 'empregos formais')}${tl(fmt(m.restaurantes), 'restaurantes e lanchonetes')}${tl(fmt(m.academias), 'academias')}</div>
       <p class="mut peq">${m.rkCons || '—'}º em potencial de consumo, ${m.rkPop}º em moradores e ${m.rkRenda || '—'}º em renda entre ${MUN.n} cidades · ${fmt(m.dens)} moradores por km² urbano.</p>
+      ${textoSuperior(m)}
       <h4>Principais bairros</h4>${tab}
       <p class="peq">${lj.length ? '<b>Lojas Mana Poke na lista:</b> ' + lj.map((l) => esc(l.nome)).join(', ') : (lojasVizinhas(m).length ? '<b>Sem loja dentro da cidade, mas há loja na região (a até 5 km de bairros daqui):</b> ' + lojasVizinhas(m).map((l) => esc(l.nome) + ' (' + esc(l.cidade) + ')').join(', ') : '<span class="mut">Nenhuma loja Mana Poke avaliada nesta cidade nem a até 5 km dos principais bairros.</span>')}</p>
       <button class="btn cidIr" data-cd="${esc(m.cd)}">Ver a cidade no mapa</button>`;
@@ -603,7 +615,7 @@
     <h3>Como as distâncias e áreas são calculadas</h3>
     <p>Distância em linha reta (fórmula de Haversine), círculos geodésicos reais de 3 e 5 km (área teórica de 28,27 km² e 78,54 km²) e união/diferença de polígonos, de modo que a área de várias lojas sobrepostas é contada uma vez só. A conferência independente com PostGIS deu diferença de 0,2% na área de interseção.</p>
     <h3>Dados de demanda (grade de 500 m)</h3>
-    <ul><li>${esc(D.demanda_grid.fontes.moradores_domicilios_renda)}</li><li>${esc(D.demanda_grid.fontes.empregos)}</li><li>${esc(D.demanda_grid.fontes.restaurantes)}</li><li>${esc(D.demanda_grid.fontes.academias)}</li></ul>
+    <ul><li>${esc(D.demanda_grid.fontes.moradores_domicilios_renda)}</li><li>${esc(D.demanda_grid.fontes.empregos)}</li><li>${esc(D.demanda_grid.fontes.restaurantes)}</li><li>${esc(D.demanda_grid.fontes.academias)}</li>${ES ? `<li>${esc(ES.fonte)} Aparece só no cartão da cidade, como informação; não entra na nota.</li>` : ''}</ul>
     <p>Validação contra o cálculo exato por interseção de setores, em 20 pontos e dois raios: erro mediano de 0,3% em moradores, 0,9% em empregos e 0,2% em renda (máximo de 11% em empregos de um ponto). Detalhes em <code>data/VALIDACAO_DEMANDA.md</code>.</p>
     <p>Cobertura dos dados de demanda: os estados de São Paulo (645 municípios), Santa Catarina (295) e Minas Gerais (853), inteiros. Fora deles o app avisa e não calcula nota de demanda.</p>
     <h3>Lojas</h3>

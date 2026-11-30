@@ -46,6 +46,7 @@ Suas candidatas e ajustes ficam salvos só no navegador. Use **Exportar tudo (JS
 | Restaurantes, lanchonetes e academias ativos | Receita Federal, CNPJ (base de 11/10/2026) |
 | Endereços e coordenadas das lojas, ruas | IBGE, CNEFE (Censo 2022) e CEP |
 | Totais da cidade inteira | IBGE (Censo 2022: moradores, domicílios, renda, faixa etária, área), RAIS 2025 e CNPJ ativo (restaurantes e academias) |
+| Ensino superior presencial (só informação no cartão da cidade, fora da nota) | INEP, Censo da Educação Superior 2024: matrículas de graduação presencial no município do curso, % em faculdade pública, % noturno e maiores instituições (345 cidades de SP, SC e MG). Não diz onde o aluno mora |
 | Bairro de cada ponto e busca por bairro | Receita Federal, CNPJ (bairro das empresas ativas, base de 11/10/2026), e distrito/localidade dos CEPs (IBGE, CNEFE) |
 | Fundo do mapa | OpenStreetMap, CARTO ou Esri |
 
