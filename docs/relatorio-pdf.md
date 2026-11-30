@@ -31,3 +31,6 @@ O primeiro formato tinha muito texto. Os quatro relatórios agora são mais grá
 
 ### O que não existe em dado público
 Fluxo de carros, trânsito e movimento por horário **não têm fonte pública nacional** (rodovias têm contagem oficial só em trechos, ruas não). O relatório não inventa: mostra a presença de pessoas estimada acima e diz o que ela é. Fluxo real por horário só viria de fonte paga de terceiros (Google Maps/Apify), com custo e termos próprios, e ficaria fora do repositório público; isso é decisão do Murilo.
+
+## Correção dos concorrentes (30/11/2026, noite)
+A base de concorrentes só trazia os CNPJs a até 6 km de uma loja Mana Poke. Cidade sem loja (ex.: Balneário Camboriú, Itajaí, Blumenau, Chapecó) saía com zero concorrente, o que parecia "mercado vazio" e não era: era área sem consulta. Agora a base cobre todos os municípios de SP, SC e MG (7.510 pontos, base da Receita de 11/10/2026). Balneário Camboriú a 4 km: 4 de poke, 13 saudável/fit, 23 açaí, 45 japonês.

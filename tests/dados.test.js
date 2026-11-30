@@ -81,3 +81,15 @@ test('concorrentes (CNPJ): categorias validas, coordenadas em SP, SC e MG, sem d
     assert.ok(!/mana poke/i.test(nome));
   }
 });
+
+test('concorrentes cobrem cidades sem loja (Balneário Camboriú, Itajaí, Blumenau, Chapecó), não só perto das lojas', () => {
+  global.window = global.window || {}; global.MP_DATA = (window.MP_DATA = window.MP_DATA || {});
+  require('../data/concorrentes.js');
+  const C = MP_DATA.concorrentes;
+  const perto = (la, ln, km) => C.rows.filter((r) => G.haversineKm([r[0], r[1]], [la, ln]) <= km);
+  for (const [nome, la, ln] of [['Balneário Camboriú', -26.99, -48.63], ['Itajaí', -26.91, -48.66], ['Blumenau', -26.92, -49.07], ['Chapecó', -27.1, -52.6]]) {
+    const q = perto(la, ln, 4); assert.ok(q.length >= 15, `${nome}: só ${q.length} concorrentes`);
+    assert.ok(new Set(q.map((r) => r[2])).size >= 3, `${nome}: faltam categorias`);
+  }
+  assert.ok(perto(-26.99, -48.63, 4).some((r) => C.cats[r[2]] === 'poke'), 'Balneário Camboriú tem poke no CNPJ');
+});
